@@ -1,0 +1,346 @@
+[
+    {
+        "type": "function",
+        "title": "appointment",
+        "description": "Start the multi-turn book-appointment flow. The backend drives the interactive prompts (identifier → selection → confirm → form) via the copilot session; the LLM only kicks the flow off by calling this tool.",
+        "function": {
+            "name": "bookAppointment",
+            "description": "Open the book-appointment flow for a lead. Call with no arguments if the user hasn't specified which lead yet — the backend will return a card asking for a phone or lead number. Call with `identifier` when the user has already given a phone or lead number in the same turn. The backend handles every subsequent step (existing-appointment check, selection list, form, submission) via session state — DO NOT call this tool again for those steps unless you see a fresh 'book appointment' intent.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "identifier": {
+                        "type": "string",
+                        "description": "Phone number (e.g. '919824501520') or lead number (e.g. '217') if the user provided one. Omit to prompt the user for one."
+                    },
+                    "searchBy": {
+                        "type": "string",
+                        "description": "Which field the identifier should be looked up by. The frontend sets this when the user picks 'by mobile' vs 'by lead number' in the card. If omitted, a heuristic is used.",
+                        "enum": [
+                            "mobileNumber",
+                            "leadNumber"
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "lead",
+        "description": "Fetch leads. Renders a full LeadList card for plain listing queries ('show all leads', 'list leads'), or a LeadSelectionList card when the user is searching/filtering by name or mobile ('search lead Rahul', 'find lead by mobile 919824501520').",
+        "function": {
+            "name": "getLeadList",
+            "description": "Retrieve leads with optional filtering and pagination. Use for any of: 'show all leads', 'show all lead list', 'list leads' (no search → LeadList card), or 'search lead <name>', 'find lead by mobile <number>' (with `search` param → LeadSelectionList card). The backend picks the card type based on whether a `search` value is provided.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "skip": {
+                        "type": "number",
+                        "minimum": 0
+                    },
+                    "limit": {
+                        "type": "number",
+                        "minimum": 1
+                    },
+                    "orderBy": {
+                        "type": "string",
+                        "enum": [
+                            "ASC",
+                            "DESC"
+                        ]
+                    },
+                    "sortBy": {
+                        "type": "string"
+                    },
+                    "search": {
+                        "type": "string",
+                        "description": "Free-text search term (name, mobile number, or email). Pass this when the user says 'search lead <name>' or 'find lead by mobile <number>'."
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ALL",
+                            "NEW",
+                            "NOT_PICKUP",
+                            "NOT_INTERESTED",
+                            "FOLLOW_UP",
+                            "CONVERTED",
+                            "DROPPED",
+                            "DEACTIVATED"
+                        ]
+                    },
+                    "source": {
+                        "type": "string"
+                    }
+                },
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "lead",
+        "description": "Get full details of a single lead by lead number or mobile number. Renders a LeadDetailCard.",
+        "function": {
+            "name": "getLeadFullInfo",
+            "description": "Retrieve full details about a lead. Use for queries like 'show lead details for lead 217' (pass `leadNumber`) or 'get lead info for 919824501520' (pass `mobileNumber`). Returns a LeadDetailCard.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "Mobile number of the lead (e.g. '919824501520'). Use when the user identifies the lead by phone."
+                    },
+                    "leadNumber": {
+                        "type": "string",
+                        "description": "Lead number (e.g. '217'). Use when the user identifies the lead by its lead number."
+                    }
+                },
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "lead",
+        "description": "Open the add-lead form. Use for 'add lead', 'create new lead', 'add a new lead'. Renders an AddLeadFormCard for the user to fill in.",
+        "function": {
+            "name": "addNewLead",
+            "description": "Start the add-lead flow. Call with NO arguments when the user says 'add lead', 'create new lead', or 'add a new lead' — the backend returns an AddLeadFormCard. Only pass fields if the user has already supplied them in the same turn.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Full name of the lead (optional at open-form step; required at submit)."
+                    },
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "Unique mobile number (10-digit or 91XXXXXXXXXX).",
+                        "pattern": "^(?:91[0-9]{10}|[0-9]{10})$"
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "WALK_IN",
+                            "CALL",
+                            "WEBSITE",
+                            "REFERRAL",
+                            "SOCIAL_MEDIA",
+                            "OTHER",
+                            "WHATSAPP",
+                            "INSTAGRAM",
+                            "FACEBOOK",
+                            "EMAIL"
+                        ]
+                    },
+                    "notes": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string",
+                        "pattern": "^[\\w.-]+@[\\w.-]+\\.[A-Za-z]{2,}$"
+                    },
+                    "gender": {
+                        "type": "string",
+                        "enum": [
+                            "MALE",
+                            "FEMALE",
+                            "OTHERS"
+                        ]
+                    },
+                    "age": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 120
+                    },
+                    "dob": {
+                        "type": "string",
+                        "pattern": "^(0[1-9]|[12][0-9]|3[01])\\/(0[1-9]|1[0-2])\\/\\d{4}$"
+                    },
+                    "language": {
+                        "type": "string"
+                    },
+                    "others": {
+                        "type": "string"
+                    },
+                    "followUpDate": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "lead",
+        "description": "Start the multi-turn edit-lead flow. Renders a LeadIdentifierCard when no identifier is given, or an EditLeadFormCard when the user points to a specific lead.",
+        "function": {
+            "name": "editLead",
+            "description": "Open the edit-lead flow. Call with NO `identifier` for queries like 'edit lead' or 'update lead details' — the backend returns a LeadIdentifierCard asking for phone or lead number. Call WITH `identifier` for queries like 'edit lead 217' or 'edit lead 919824501520' — the backend returns an EditLeadFormCard prefilled with that lead.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "identifier": {
+                        "type": "string",
+                        "description": "Phone number (e.g. '919824501520') or lead number (e.g. '217'). Omit this parameter to prompt the user for one."
+                    },
+                    "searchBy": {
+                        "type": "string",
+                        "description": "Which field to look the identifier up by. The frontend lets the user pick one of these explicitly when starting an edit-lead flow. If omitted, a heuristic is used.",
+                        "enum": [
+                            "mobileNumber",
+                            "leadNumber"
+                        ]
+                    }
+                },
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "lead",
+        "description": "Generate a downloadable leads report (Excel). Renders a LeadsReportDownloadCard.",
+        "function": {
+            "name": "getLeadsReport",
+            "description": "Fetch leads data for a report. Use for queries like 'download leads report', 'export leads', 'download leads', 'leads excel'. Returns an array of lead records; the frontend renders a LeadsReportDownloadCard with a table preview and an Excel download button.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ALL",
+                            "NEW",
+                            "NOT_PICKUP",
+                            "NOT_INTERESTED",
+                            "FOLLOW_UP",
+                            "CONVERTED",
+                            "DROPPED",
+                            "DEACTIVATED"
+                        ]
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "WALK_IN",
+                            "CALL",
+                            "WEBSITE",
+                            "REFERRAL",
+                            "SOCIAL_MEDIA",
+                            "OTHER",
+                            "WHATSAPP",
+                            "INSTAGRAM",
+                            "FACEBOOK",
+                            "EMAIL"
+                        ]
+                    },
+                    "startDate": {
+                        "type": "string",
+                        "description": "Start date (ISO 8601). Filters by lead creation date."
+                    },
+                    "endDate": {
+                        "type": "string",
+                        "description": "End date (ISO 8601). Filters by lead creation date."
+                    },
+                    "search": {
+                        "type": "string"
+                    },
+                    "assignUserId": {
+                        "type": "string"
+                    }
+                },
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "patient",
+        "description": "List patients. Renders a PatientListCard.",
+        "function": {
+            "name": "listPatient",
+            "description": "Retrieve patients with optional filtering. Use for queries like 'list all patients' or 'show patients'. Returns a PatientListCard.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "skip": {
+                        "type": "number",
+                        "minimum": 0
+                    },
+                    "limit": {
+                        "type": "number",
+                        "minimum": 1
+                    },
+                    "search": {
+                        "type": "string",
+                        "description": "Free-text search (name / mobile / reference id)."
+                    },
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "Exact mobile number search."
+                    },
+                    "referenceId": {
+                        "type": "string",
+                        "description": "Patient reference id."
+                    }
+                },
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "patient",
+        "description": "Get full details for a single patient. Renders a PatientDetailCard.",
+        "function": {
+            "name": "getPatientFullInfo",
+            "description": "Retrieve full information about a patient. Use for queries like 'get patient details' or 'show patient info for <name>'. Returns a PatientDetailCard.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "patientId": {
+                        "type": "string",
+                        "description": "Patient ID if known."
+                    },
+                    "patientName": {
+                        "type": "string",
+                        "description": "Patient name (used for lookup when patientId isn't provided)."
+                    },
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "Mobile number of the patient."
+                    }
+                },
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "patient",
+        "description": "Get reports for a patient. Renders a PatientDetailCard with report data.",
+        "function": {
+            "name": "getPatientReports",
+            "description": "Retrieve reports for a patient. Use for queries like 'get patient reports'. Accepts either `patientId` or `patientName`.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "patientId": {
+                        "type": "string",
+                        "description": "Patient ID (preferred when known)."
+                    },
+                    "patientName": {
+                        "type": "string",
+                        "description": "Patient name (used when patientId isn't provided)."
+                    }
+                },
+                "required": []
+            }
+        }
+    }
+]

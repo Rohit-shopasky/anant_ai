@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json.schemastore.org/tsconfig",
+  "compileOnSave": true,
+  "compilerOptions": {
+    "skipLibCheck": true,
+    "strict": true,
+    "baseUrl": ".",
+    "rootDir": ".",
+    "outDir": "./dist",
+    "sourceMap": false,
+    "allowJs": false,
+    "declaration": false,
+    "module": "CommonJS",
+    "incremental": true,
+    "tsBuildInfoFile": "./.tsbuildinfo",
+    "moduleResolution": "node",
+    "removeComments": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "downlevelIteration": true,
+    "strictPropertyInitialization": true,
+    "forceConsistentCasingInFileNames": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noImplicitThis": true,
+    "noImplicitAny": true,
+    "importHelpers": true,
+    "strictNullChecks": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "pretty": true,
+
+    "target": "ES6",
+    "typeRoots": [
+      "src/typings",
+      "node_modules/@types"
+    ],
+    "lib": [
+      "ESNext"
+    ]
+  },
+  "exclude": [
+    "node_modules",
+    "dist",
+    "coverage",
+    "replicaset",
+    "logs",
+    ".vscode",
+    ".helm",
+    ".github",
+    "src/views",
+    "src/public",
+    "src/log/*.json"
+  ],
+  "include": [
+    "src/**/*",
+    "types.d.ts",
+    "src/mcp/agents/*.json"
+  ]
+}

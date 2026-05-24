@@ -1,0 +1,161 @@
+[
+    {
+        "type": "function",
+        "title": "doctor",
+        "description": "Create or update doctor profiles in the CRM including personal details, qualifications, and contact information.",
+        "function": {
+            "name": "addNewDoctor",
+            "description": "Register or update a doctor's profile with their personal, professional, and contact details.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Full name of the doctor (2–50 characters). Must not be empty and contain only letters and spaces.",
+                        "pattern": "^[A-Za-z ]{2,50}$"
+                    },
+                    "specialization": {
+                        "type": "array",
+                        "description": "List of the doctor's medical specializations (e.g., Dermatology, Orthopedics). Each should be 2–50 characters long.",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z. ]{2,50}$"
+                        }
+                    },
+                    "qualifications": {
+                        "type": "array",
+                        "description": "List of qualifications or degrees (e.g., MBBS, MD, BDS). Each must be 2–50 characters long.",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z. ]{2,50}$"
+                        }
+                    },
+                    "experienceYears": {
+                        "type": "number",
+                        "description": "Total years of professional experience. Must be between 0 and 70.",
+                        "minimum": 0,
+                        "maximum": 70
+                    },
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "Doctor's 10-digit contact number. Optional but must match a valid pattern if provided.",
+                        "pattern": "^[0-9]{10}$",
+                        "nullable": true
+                    },
+                    "countryCode": {
+                        "type": "string",
+                        "description": "Country code prefix for mobile number (default +91). Must be in +XX or +XXX format.",
+                        "default": "+91",
+                        "pattern": "^\\+[0-9]{1,3}$"
+                    },
+                    "email": {
+                        "type": "string",
+                        "description": "Doctor's professional email address. Optional but must be valid if provided.",
+                        "pattern": "^[\\w.-]+@[\\w.-]+\\.[A-Za-z]{2,}$",
+                        "nullable": true
+                    },
+                    "languagesSpoken": {
+                        "type": "array",
+                        "description": "Languages spoken by the doctor for communication with patients (e.g., English, Hindi).",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z]{2,20}$"
+                        }
+                    },
+                    "registrationNumber": {
+                        "type": "string",
+                        "description": "Unique medical council registration number (auto-filled if fetched from registry).",
+                        "x-auto": true,
+                        "nullable": true
+                    },
+                    "availabilityStatus": {
+                        "type": "string",
+                        "enum": [
+                            "AVAILABLE",
+                            "UNAVAILABLE",
+                            "ON_LEAVE"
+                        ],
+                        "description": "Doctor's current availability status for appointments.",
+                        "nullable": true
+                    },
+                    "bio": {
+                        "type": "string",
+                        "description": "Short biography or professional summary of the doctor (optional).",
+                        "nullable": true
+                    },
+                    "clinicLocation": {
+                        "type": "string",
+                        "description": "Primary clinic or hospital location (optional).",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "name",
+                    "specialization",
+                    "qualifications"
+                ]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "doctor",
+        "description": "Retrieve a list of doctors or search for a specific doctor using filters like name, specialization, or ID.",
+        "function": {
+            "name": "listDoctors",
+            "description": "Fetch a paginated or filtered list of doctors based on provided criteria such as name, specialization, mobile number, or doctor ID.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "specialization": {
+                        "type": "string",
+                        "description": "Filter by doctor's specialization (2–50 characters). Example: 'Cardiology'.",
+                        "pattern": "^[A-Za-z ]{2,50}$",
+                        "nullable": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Filter by doctor's name (2–50 characters). Example: 'Dr John Doe'.",
+                        "pattern": "^[A-Za-z ]{2,50}$",
+                        "nullable": true
+                    },
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "Filter by doctor's 10-digit mobile number (optional).",
+                        "pattern": "^[0-9]{10}$",
+                        "nullable": true
+                    },
+                    "doctorId": {
+                        "type": "string",
+                        "description": "Filter by doctor's unique system ID.",
+                        "nullable": true
+                    },
+                    "availableOnly": {
+                        "type": "boolean",
+                        "description": "If true, returns only doctors currently marked as AVAILABLE.",
+                        "nullable": true
+                    },
+                    "language": {
+                        "type": "string",
+                        "description": "Filter by spoken language. Example: 'English' or 'Hindi'.",
+                        "pattern": "^[A-Za-z]{2,20}$",
+                        "nullable": true
+                    },
+                    "limit": {
+                        "type": "number",
+                        "minimum": 1,
+                        "description": "Maximum number of results to fetch (default: 25).",
+                        "nullable": true
+                    },
+                    "skip": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Number of records to skip for pagination (default: 0).",
+                        "nullable": true
+                    }
+                },
+                "required": []
+            }
+        }
+    }
+]

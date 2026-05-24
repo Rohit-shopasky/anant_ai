@@ -1,0 +1,117 @@
+name: Setup Prod Server (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      server_ip:
+        description: "EC2 Server IP Address"
+        required: true
+        type: string
+      deploy_id:
+        description: "Deploy ID / Image tag (leave empty for latest timestamp)"
+        required: false
+        type: string
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Generate DEPLOY_ID
+        run: |
+          if [ -n "${{ inputs.deploy_id }}" ]; then
+            echo "DEPLOY_ID=${{ inputs.deploy_id }}" >> $GITHUB_ENV
+          else
+            echo "DEPLOY_ID=$(date +%Y%m%d%H%M%S)" >> $GITHUB_ENV
+          fi
+
+      - name: Setup Server Directory & .env
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ inputs.server_ip }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY_PROD }}
+          script: |
+            set -e
+
+            APP_DIR="/home/ec2-user/anantai_backend"
+
+            echo "Creating application directory..."
+            mkdir -p $APP_DIR/logs
+
+            echo "Creating .env file..."
+            cat > $APP_DIR/.env << 'ENVEOF'
+            ${{ secrets.PROD_ENV_DATA }}
+            ENVEOF
+
+            sed -i 's/^            //' $APP_DIR/.env
+
+            echo ".env file created at $APP_DIR/.env"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build & Push Prod Image
+        run: |
+          IMAGE=${{ secrets.DOCKER_USERNAME }}/anantai_backend:${{ env.DEPLOY_ID }}
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            -t $IMAGE \
+            --push \
+            .
+
+      - name: Copy docker-compose to EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ inputs.server_ip }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY_PROD }}
+          source: "docker-compose.prod.yml"
+          target: "/home/ec2-user/anantai_backend"
+
+      - name: Pull Image & Start Containers
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ inputs.server_ip }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY_PROD }}
+          script: |
+            set -e
+
+            APP_DIR="/home/ec2-user/anantai_backend"
+            DEPLOY_ID=${{ env.DEPLOY_ID }}
+            IMAGE=${{ secrets.DOCKER_USERNAME }}/anantai_backend:$DEPLOY_ID
+
+            cd $APP_DIR
+
+            echo "${{ secrets.DOCKER_PASSWORD }}" | docker login \
+              -u "${{ secrets.DOCKER_USERNAME }}" \
+              --password-stdin
+
+            docker pull $IMAGE
+
+            export DEPLOY_ID=$DEPLOY_ID
+            export DOCKER_USERNAME=${{ secrets.DOCKER_USERNAME }}
+
+            docker-compose -f docker-compose.prod.yml down || true
+            docker-compose -f docker-compose.prod.yml up -d
+
+            echo "$DEPLOY_ID" > current_version.txt
+
+            docker images "${{ secrets.DOCKER_USERNAME }}/anantai_backend" \
+              --format "{{.Repository}}:{{.Tag}}" \
+              | sort -r \
+              | tail -n +4 \
+              | xargs -r docker rmi || true
+
+            echo "Prod server setup complete on ${{ inputs.server_ip }} (deploy: $DEPLOY_ID)"

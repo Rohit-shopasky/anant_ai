@@ -1,0 +1,17 @@
+services:
+  my_postgres:
+    container_name: ananta_postgres
+    image: postgres:latest   # latest Postgres major version
+    restart: always
+    environment:
+      POSTGRES_USER: ${SQL_USER}
+      POSTGRES_PASSWORD: ${SQL_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      # ⚠️ Mount the full directory so version-specific subfolders get used
+      - db:/var/lib/postgresql
+
+volumes:
+  db:
+    name: pgdata

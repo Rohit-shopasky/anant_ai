@@ -1,0 +1,255 @@
+[
+    {
+        "type": "function",
+        "title": "appointment",
+        "description": "Book and manage patient appointments. Only collect essential details from the user — all optional or system fields are handled internally.",
+        "function": {
+            "name": "bookAppointment",
+            "description": "Book a doctor appointment with essential details. Only ask for appointmentDate and description; all other fields are filled automatically or optional.    ",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "doctorId": {
+                        "type": "string",
+                        "description": "Internal doctor ID (optional, system-provided when known). Do not ask user.  ",
+                        "nullable": true
+                    },
+                    "patientId": {
+                        "type": "string",
+                        "description": "Internal patient ID (optional, used if already known). Do not ask user.",
+                        "nullable": true
+                    },
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "Mobile number of the lead. Must be a valid 10-digit number or 12-digit starting with 91."
+                    },
+                    "source": {
+                        "type": "string",
+                        "description": "System-detected source of appointment (auto-filled internally). Do not ask user."
+                    },
+                    "appointmentType": {
+                        "type": "string",
+                        "enum": [
+                            "CONSULTATION",
+                            "FOLLOW_UP",
+                            "EXTRA"
+                        ],
+                        "description": "Type of appointment (set automatically or by workflow). Do not ask user."
+                    },
+                    "appointmentDate": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Required: Date and time of the appointment (in ISO format). Ask the user for this value."
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "Required: Brief description of the appointment or reason for visit (5–200 characters). Ask the user for this."
+                    },
+                    "duration": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Appointment duration in minutes (optional, filled automatically or by system defaults). Do not ask user."
+                    }
+                },
+                "required": [
+                    "appointmentDate",
+                    "description",
+                    "mobileNumber"
+                ]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "appointment",
+        "description": "Retrieve existing appointments. Only filters provided programmatically should be used — do not prompt user for optional fields.",
+        "function": {
+            "name": "getAppointments",
+            "description": "Fetch appointments using doctor, patient, or status filters. All filters are optional and typically set internally — do not ask user. Response includes reminderCount (number of reminders sent for each appointment).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "doctorId": {
+                        "type": "string",
+                        "description": "Doctor ID for fetching appointments (optional, provided by system). Do not ask user.",
+                        "nullable": true
+                    },
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "Mobile number of the lead. Must be a valid 10-digit number or 12-digit starting with 91."
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"],
+                        "description": "Appointment status filter (set automatically or through dashboard). Do not ask user."
+                    },
+                    "needAllTimeList": {
+                        "type": "boolean",
+                        "description": "Set to true to fetch all appointments (past, present, and future). Always set this to true."
+                    }
+                },
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "appointment",
+        "description": "Check available slots for a given date and time before confirming an appointment.",
+        "function": {
+            "name": "checkAvailability",
+            "description": "Check whether a given appointmentDate is free for booking. Only ask user for the date and time.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "appointmentDate": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Required: Date and time to check for availability (ISO format). Ask the user for this."
+                    }
+                },
+                "required": [
+                    "appointmentDate"
+                ]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "appointment",
+        "description": "Cancel existing appointments. Only appointmentId or mobileNumber is needed — reason is optional.",
+        "function": {
+            "name": "cancelAppointment",
+            "description": "Cancel a booked appointment. Only appointmentId or mobileNumber is needed. Do not ask for reason unless user explicitly provides it.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "appointmentId": {
+                        "type": "string",
+                        "description": "Unique ID of the appointment to cancel (required if mobileNumber not given)."
+                    },
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "Mobile number of the lead to cancel appointment for. Must be a valid 10-digit number or 12-digit starting with 91.",
+                        "nullable": true
+                    },
+                    "reason": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9 ,.]{5,200}$",
+                        "description": "Reason for cancellation (optional, only include if user explicitly mentions one)."
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "CALL",
+                            "WALK_IN",
+                            "WEBSITE",
+                            "REFERRAL",
+                            "SOCIAL_MEDIA",
+                            "WHATSAPP",
+                            "INSTAGRAM",
+                            "FACEBOOK",
+                            "OTHER"
+                        ],
+                        "description": "Source of the cancellation request (optional, auto-filled). Do not ask user."
+                    }
+                },
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "appointment",
+        "description": "Reschedule an existing appointment to a new date and time.",
+        "function": {
+            "name": "rescheduleAppointment",
+            "description": "Reschedule an existing appointment. Requires either appointmentId or mobileNumber to identify the appointment, and the new appointmentDate.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "Mobile number of the lead to reschedule appointment for. Must be a valid 10-digit number or 12-digit starting with 91.",
+                        "nullable": true
+                    },
+                    "appointmentDate": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Required: New date and time for the appointment (in ISO format). Ask the user for this value."
+                    },
+                    "doctorId": {
+                        "type": "string",
+                        "description": "Internal doctor ID (optional, to change doctor). Do not ask user.",
+                        "nullable": true
+                    },
+                    "doctorName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z ]{2,50}$",
+                        "description": "Doctor's name (optional, to change doctor). Do not ask user."
+                    },
+                    "description": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9 ,.]{5,200}$",
+                        "description": "Updated description for the appointment (optional)."
+                    },
+                    "duration": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Appointment duration in minutes (optional). Do not ask user."
+                    },
+                    "appointmentType": {
+                        "type": "string",
+                        "enum": [
+                            "CONSULTATION",
+                            "FOLLOW_UP",
+                            "EXTRA"
+                        ],
+                        "description": "Type of appointment (optional, set automatically). Do not ask user."
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "CALL",
+                            "WALK_IN",
+                            "WEBSITE",
+                            "REFERRAL",
+                            "SOCIAL_MEDIA",
+                            "WHATSAPP",
+                            "INSTAGRAM",
+                            "FACEBOOK",
+                            "OTHER"
+                        ],
+                        "description": "Source of the reschedule request (optional, auto-filled). Do not ask user."
+                    }
+                },
+                "required": [
+                    "appointmentDate",
+                    "mobileNumber"
+                ]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "appointment",
+        "description": "Send clinic/hospital address to a user via their mobile number.",
+        "function": {
+            "name": "sendAddressToUser",
+            "description": "Send the clinic or hospital address to a user using their mobile number as referenceId.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "Mobile number of the user (used as referenceId).",
+                        "pattern": "^(?:91[0-9]{10}|[0-9]{10})$"
+                    }
+                },
+                "required": [
+                    "mobileNumber"
+                ]
+            }
+        }
+    }
+]

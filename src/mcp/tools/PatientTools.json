@@ -1,0 +1,271 @@
+[
+    {
+        "type": "function",
+        "title": "patient",
+        "description": "Handles all operations related to patients such as registration, listing, reports, and medical history.",
+        "function": {
+            "name": "addNewPatients",
+            "description": "Registers a new patient with their essential details like name, contact info, gender, and optional medical history.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "The patient's 10-digit mobile number for identification and contact.",
+                        "pattern": "^[0-9]{10}$"
+                    },
+                    "email": {
+                        "type": "string",
+                        "description": "The patient's email address for communication and sending reports.",
+                        "pattern": "^[\\w.-]+@[\\w.-]+\\.[A-Za-z]{2,}$"
+                    },
+                    "age": {
+                        "type": "number",
+                        "description": "Age of the patient (0–120). Useful for medical and demographic purposes.",
+                        "minimum": 0,
+                        "maximum": 120
+                    },
+                    "countryCode": {
+                        "type": "string",
+                        "description": "Country calling code for the mobile number (e.g., +91).",
+                        "default": "+91",
+                        "pattern": "^\\+[0-9]{1,3}$"
+                    },
+                    "patientName": {
+                        "type": "string",
+                        "description": "Full name of the patient (2–50 letters).",
+                        "pattern": "^[A-Za-z ]{2,50}$"
+                    },
+                    "gender": {
+                        "type": "string",
+                        "description": "Gender of the patient (MALE, FEMALE, or OTHERS).",
+                        "enum": [
+                            "MALE",
+                            "FEMALE",
+                            "OTHERS"
+                        ]
+                    },
+                    "maritalStatus": {
+                        "type": "string",
+                        "description": "Marital status of the patient.",
+                        "enum": [
+                            "MARRIED",
+                            "UNMARRIED"
+                        ],
+                        "default": "UNMARRIED"
+                    },
+                    "history": {
+                        "type": "string",
+                        "description": "Optional description of past medical conditions or relevant health history."
+                    }
+                },
+                "required": [
+                    "mobileNumber",
+                    "patientName",
+                    "gender"
+                ]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "patient",
+        "description": "Retrieve a list of patients based on filters like name, mobile number, or patient ID.",
+        "function": {
+            "name": "listPatient",
+            "description": "Returns patient information such as name, contact details, and ID based on search criteria.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Filter patients by their full name (2–50 letters).",
+                        "pattern": "^[A-Za-z ]{2,50}$"
+                    },
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "Filter patients by their 10-digit mobile number.",
+                        "pattern": "^[0-9]{10}$"
+                    },
+                    "patientId": {
+                        "type": "string",
+                        "description": "Filter patients by their unique patient ID."
+                    }
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "patient",
+        "description": "Upload medical reports for a patient.",
+        "function": {
+            "name": "uploadReportForPatient",
+            "description": "Allows uploading a medical report associated with a patient, including doctor info and report details.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "patientId": {
+                        "type": "string",
+                        "description": "Unique ID of the patient."
+                    },
+                    "doctorId": {
+                        "type": "string",
+                        "description": "ID of the doctor uploading the report."
+                    },
+                    "patientName": {
+                        "type": "string",
+                        "description": "Full name of the patient associated with the report.",
+                        "pattern": "^[A-Za-z ]{2,50}$"
+                    },
+                    "doctorName": {
+                        "type": "string",
+                        "description": "Full name of the doctor uploading the report.",
+                        "pattern": "^[A-Za-z ]{2,50}$"
+                    },
+                    "fileUrl": {
+                        "type": "string",
+                        "description": "URL pointing to the uploaded medical report (must be valid URI).",
+                        "format": "uri"
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "Optional description about the report or findings."
+                    }
+                },
+                "required": [
+                    "patientName",
+                    "fileUrl"
+                ]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "patient",
+        "description": "Fetch all medical reports of a patient.",
+        "function": {
+            "name": "getPatientReports",
+            "description": "Retrieve a patient's complete report history including details of uploaded reports.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "patientName": {
+                        "type": "string",
+                        "description": "Full name of the patient whose reports are being fetched.",
+                        "pattern": "^[A-Za-z ]{2,50}$"
+                    },
+                    "patientId": {
+                        "type": "string",
+                        "description": "ID of the patient whose reports are being fetched."
+                    }
+                },
+                "required": [
+                    "patientName"
+                ]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "patient",
+        "description": "Add medical history for a patient including conditions and medications.",
+        "function": {
+            "name": "addPatientHistory",
+            "description": "Records a patient's medical history, conditions, and medications along with doctor details.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "patientId": {
+                        "type": "string",
+                        "description": "Unique ID of the patient."
+                    },
+                    "doctorId": {
+                        "type": "string",
+                        "description": "ID of the doctor recording the history."
+                    },
+                    "patientName": {
+                        "type": "string",
+                        "description": "Patient's full name.",
+                        "pattern": "^[A-Za-z ]{2,50}$"
+                    },
+                    "doctorName": {
+                        "type": "string",
+                        "description": "Doctor's full name who recorded the history.",
+                        "pattern": "^[A-Za-z ]{2,50}$"
+                    },
+                    "history": {
+                        "type": "string",
+                        "description": "Description of patient's medical history or condition."
+                    },
+                    "medications": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "description": "Name of a prescribed medication (1–50 characters).",
+                            "pattern": "^[A-Za-z0-9 ]{1,50}$"
+                        }
+                    },
+                    "condition": {
+                        "type": "string",
+                        "description": "Specific condition associated with this history entry (1–50 characters).",
+                        "pattern": "^[A-Za-z0-9 ]{1,50}$"
+                    }
+                },
+                "required": [
+                    "patientName",
+                    "doctorName",
+                    "history"
+                ]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "patient",
+        "description": "Retrieve patient's complete medical history.",
+        "function": {
+            "name": "getPatientHistory",
+            "description": "Fetch all past medical records, conditions, and treatments of a patient.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "patientName": {
+                        "type": "string",
+                        "description": "Full name of the patient whose history is being retrieved.",
+                        "pattern": "^[A-Za-z ]{2,50}$"
+                    },
+                    "patientId": {
+                        "type": "string",
+                        "description": "Unique ID of the patient whose history is being retrieved."
+                    }
+                },
+                "required": [
+                    "patientName"
+                ]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "patient",
+        "description": "Get complete patient information including all associated details using mobile number as reference.",
+        "function": {
+            "name": "getPatientFullInfo",
+            "description": "Retrieve comprehensive patient information using mobile number as referenceId.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "mobileNumber": {
+                        "type": "string",
+                        "description": "Mobile number of the patient (used as referenceId).",
+                        "pattern": "^(?:91[0-9]{10}|[0-9]{10})$"
+                    }
+                },
+                "required": [
+                    "mobileNumber"
+                ]
+            }
+        }
+    }
+]

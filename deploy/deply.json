@@ -1,0 +1,419 @@
+{
+    "AWSTemplateFormatVersion": "2010-09-09",
+    "Description": "Full setup: EC2 Auto Scaling with ALB, Docker, Git, CloudWatch, and S3 logging in new VPC",
+    "Parameters": {
+        "KeyName": {
+            "Description": "Name of an existing EC2 KeyPair to enable SSH access",
+            "Type": "AWS::EC2::KeyPair::KeyName"
+        },
+        "InstanceType": {
+            "Description": "EC2 instance type",
+            "Type": "String",
+            "Default": "t3.micro",
+            "AllowedValues": [
+                "t2.micro",
+                "t3.micro",
+                "t3.small",
+                "t3.medium",
+                "t3.large"
+            ]
+        },
+        "DesiredCapacity": {
+            "Description": "Number of EC2 instances in Auto Scaling Group",
+            "Type": "Number",
+            "Default": "2",
+            "MinValue": "1",
+            "MaxValue": "10"
+        },
+        "LatestAmiId": {
+            "Description": "Latest Amazon Linux 2023 AMI ID from SSM",
+            "Type": "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>",
+            "Default": "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
+        }
+    },
+    "Resources": {
+        "VPC": {
+            "Type": "AWS::EC2::VPC",
+            "Properties": {
+                "CidrBlock": "10.0.0.0/16",
+                "EnableDnsSupport": true,
+                "EnableDnsHostnames": true,
+                "Tags": [
+                    {
+                        "Key": "Name",
+                        "Value": "AutoVPC"
+                    }
+                ]
+            }
+        },
+        "InternetGateway": {
+            "Type": "AWS::EC2::InternetGateway"
+        },
+        "AttachGateway": {
+            "Type": "AWS::EC2::VPCGatewayAttachment",
+            "Properties": {
+                "VpcId": {
+                    "Ref": "VPC"
+                },
+                "InternetGatewayId": {
+                    "Ref": "InternetGateway"
+                }
+            }
+        },
+        "PublicSubnet1": {
+            "Type": "AWS::EC2::Subnet",
+            "Properties": {
+                "VpcId": {
+                    "Ref": "VPC"
+                },
+                "CidrBlock": "10.0.1.0/24",
+                "AvailabilityZone": {
+                    "Fn::Select": [
+                        0,
+                        {
+                            "Fn::GetAZs": ""
+                        }
+                    ]
+                },
+                "MapPublicIpOnLaunch": true,
+                "Tags": [
+                    {
+                        "Key": "Name",
+                        "Value": "PublicSubnet-1"
+                    }
+                ]
+            }
+        },
+        "PublicSubnet2": {
+            "Type": "AWS::EC2::Subnet",
+            "Properties": {
+                "VpcId": {
+                    "Ref": "VPC"
+                },
+                "CidrBlock": "10.0.2.0/24",
+                "AvailabilityZone": {
+                    "Fn::Select": [
+                        1,
+                        {
+                            "Fn::GetAZs": ""
+                        }
+                    ]
+                },
+                "MapPublicIpOnLaunch": true,
+                "Tags": [
+                    {
+                        "Key": "Name",
+                        "Value": "PublicSubnet-2"
+                    }
+                ]
+            }
+        },
+        "PublicRouteTable": {
+            "Type": "AWS::EC2::RouteTable",
+            "Properties": {
+                "VpcId": {
+                    "Ref": "VPC"
+                },
+                "Tags": [
+                    {
+                        "Key": "Name",
+                        "Value": "PublicRouteTable"
+                    }
+                ]
+            }
+        },
+        "PublicRoute": {
+            "Type": "AWS::EC2::Route",
+            "DependsOn": "AttachGateway",
+            "Properties": {
+                "RouteTableId": {
+                    "Ref": "PublicRouteTable"
+                },
+                "DestinationCidrBlock": "0.0.0.0/0",
+                "GatewayId": {
+                    "Ref": "InternetGateway"
+                }
+            }
+        },
+        "SubnetRouteTableAssociation1": {
+            "Type": "AWS::EC2::SubnetRouteTableAssociation",
+            "Properties": {
+                "SubnetId": {
+                    "Ref": "PublicSubnet1"
+                },
+                "RouteTableId": {
+                    "Ref": "PublicRouteTable"
+                }
+            }
+        },
+        "SubnetRouteTableAssociation2": {
+            "Type": "AWS::EC2::SubnetRouteTableAssociation",
+            "Properties": {
+                "SubnetId": {
+                    "Ref": "PublicSubnet2"
+                },
+                "RouteTableId": {
+                    "Ref": "PublicRouteTable"
+                }
+            }
+        },
+        "AppSecurityGroup": {
+            "Type": "AWS::EC2::SecurityGroup",
+            "Properties": {
+                "GroupDescription": "Enable HTTP/SSH access",
+                "VpcId": {
+                    "Ref": "VPC"
+                },
+                "SecurityGroupIngress": [
+                    {
+                        "IpProtocol": "tcp",
+                        "FromPort": 22,
+                        "ToPort": 22,
+                        "CidrIp": "0.0.0.0/0"
+                    },
+                    {
+                        "IpProtocol": "tcp",
+                        "FromPort": 80,
+                        "ToPort": 80,
+                        "CidrIp": "0.0.0.0/0"
+                    }
+                ],
+                "Tags": [
+                    {
+                        "Key": "Name",
+                        "Value": "AppSecurityGroup"
+                    }
+                ]
+            }
+        },
+        "CloudWatchLogGroup": {
+            "Type": "AWS::Logs::LogGroup",
+            "Properties": {
+                "LogGroupName": {
+                    "Fn::Sub": "/ec2/${AWS::StackName}/logs"
+                },
+                "RetentionInDays": 7
+            }
+        },
+        "LogS3Bucket": {
+            "Type": "AWS::S3::Bucket",
+            "Properties": {
+                "LifecycleConfiguration": {
+                    "Rules": [
+                        {
+                            "Id": "ExpireLogsAfter7Days",
+                            "Status": "Enabled",
+                            "ExpirationInDays": 7
+                        }
+                    ]
+                },
+                "Tags": [
+                    {
+                        "Key": "Purpose",
+                        "Value": "CloudWatchLogsArchive"
+                    }
+                ]
+            }
+        },
+        "AppLaunchTemplate": {
+            "Type": "AWS::EC2::LaunchTemplate",
+            "Properties": {
+                "LaunchTemplateData": {
+                    "ImageId": {
+                        "Ref": "LatestAmiId"
+                    },
+                    "InstanceType": {
+                        "Ref": "InstanceType"
+                    },
+                    "KeyName": {
+                        "Ref": "KeyName"
+                    },
+                    "SecurityGroupIds": [
+                        {
+                            "Ref": "AppSecurityGroup"
+                        }
+                    ],
+                    "UserData": {
+                        "Fn::Base64": {
+                            "Fn::Join": [
+                                "",
+                                [
+                                    "#!/bin/bash\n",
+                                    "yum update -y\n",
+                                    "yum install -y docker git awslogs curl\n",
+                                    "systemctl enable docker\n",
+                                    "systemctl start docker\n",
+                                    "# Install Docker Compose\n",
+                                    "curl -L \"https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)\" -o /usr/local/bin/docker-compose\n",
+                                    "chmod +x /usr/local/bin/docker-compose\n",
+                                    "# Setup awslogs\n",
+                                    "systemctl enable awslogsd\n",
+                                    "systemctl start awslogsd\n",
+                                    "cat <<EOF > /etc/awslogs/awslogs.conf\n",
+                                    "[general]\n",
+                                    "state_file = /var/lib/awslogs/agent-state\n",
+                                    "[/var/log/messages]\n",
+                                    "file = /var/log/messages\n",
+                                    "log_group_name = ",
+                                    {
+                                        "Ref": "CloudWatchLogGroup"
+                                    },
+                                    "\nlog_stream_name = {instance_id}\n",
+                                    "EOF\n",
+                                    "systemctl restart awslogsd\n",
+                                    "# Setup Git directory (no repo configured)\n",
+                                    "mkdir -p /opt/app\n",
+                                    "cd /opt/app\n",
+                                    "git init\n",
+                                    "# Add default docker-compose.yml\n",
+                                    "cat <<EOF > docker-compose.yml\n",
+                                    "version: '3'\n",
+                                    "services:\n",
+                                    "  web:\n",
+                                    "    image: nginx:latest\n",
+                                    "    ports:\n",
+                                    "      - '80:80'\n",
+                                    "EOF\n",
+                                    "# Start containers\n",
+                                    "docker-compose up -d\n",
+                                    "# Set instance name tag\n",
+                                    "INSTANCE_ID=$(curl -s http://169.254.169.254/latest/meta-data/instance-id)\n",
+                                    "aws ec2 create-tags --resources $INSTANCE_ID --tags Key=Name,Value=AutoAppInstance-$INSTANCE_ID --region ",
+                                    {
+                                        "Ref": "AWS::Region"
+                                    },
+                                    "\n"
+                                ]
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "AppLoadBalancer": {
+            "Type": "AWS::ElasticLoadBalancingV2::LoadBalancer",
+            "Properties": {
+                "Scheme": "internet-facing",
+                "Subnets": [
+                    {
+                        "Ref": "PublicSubnet1"
+                    },
+                    {
+                        "Ref": "PublicSubnet2"
+                    }
+                ],
+                "SecurityGroups": [
+                    {
+                        "Ref": "AppSecurityGroup"
+                    }
+                ],
+                "Tags": [
+                    {
+                        "Key": "Name",
+                        "Value": "AppLoadBalancer"
+                    }
+                ]
+            }
+        },
+        "AppTargetGroup": {
+            "Type": "AWS::ElasticLoadBalancingV2::TargetGroup",
+            "Properties": {
+                "VpcId": {
+                    "Ref": "VPC"
+                },
+                "Port": 80,
+                "Protocol": "HTTP",
+                "TargetType": "instance",
+                "HealthCheckPath": "/",
+                "Tags": [
+                    {
+                        "Key": "Name",
+                        "Value": "AppTargetGroup"
+                    }
+                ]
+            }
+        },
+        "AppListener": {
+            "Type": "AWS::ElasticLoadBalancingV2::Listener",
+            "Properties": {
+                "DefaultActions": [
+                    {
+                        "Type": "forward",
+                        "TargetGroupArn": {
+                            "Ref": "AppTargetGroup"
+                        }
+                    }
+                ],
+                "LoadBalancerArn": {
+                    "Ref": "AppLoadBalancer"
+                },
+                "Port": 80,
+                "Protocol": "HTTP"
+            }
+        },
+        "AppAutoScalingGroup": {
+            "Type": "AWS::AutoScaling::AutoScalingGroup",
+            "Properties": {
+                "DesiredCapacity": {
+                    "Ref": "DesiredCapacity"
+                },
+                "MinSize": "1",
+                "MaxSize": "10",
+                "VPCZoneIdentifier": [
+                    {
+                        "Ref": "PublicSubnet1"
+                    },
+                    {
+                        "Ref": "PublicSubnet2"
+                    }
+                ],
+                "LaunchTemplate": {
+                    "LaunchTemplateId": {
+                        "Ref": "AppLaunchTemplate"
+                    },
+                    "Version": {
+                        "Fn::GetAtt": [
+                            "AppLaunchTemplate",
+                            "LatestVersionNumber"
+                        ]
+                    }
+                },
+                "TargetGroupARNs": [
+                    {
+                        "Ref": "AppTargetGroup"
+                    }
+                ],
+                "Tags": [
+                    {
+                        "Key": "Name",
+                        "Value": "AutoAppInstance",
+                        "PropagateAtLaunch": true
+                    }
+                ]
+            }
+        }
+    },
+    "Outputs": {
+        "LoadBalancerDNS": {
+            "Description": "DNS name of the Load Balancer",
+            "Value": {
+                "Fn::GetAtt": [
+                    "AppLoadBalancer",
+                    "DNSName"
+                ]
+            }
+        },
+        "LogBucket": {
+            "Description": "S3 Bucket for archived CloudWatch logs",
+            "Value": {
+                "Ref": "LogS3Bucket"
+            }
+        },
+        "VPCId": {
+            "Description": "VPC ID",
+            "Value": {
+                "Ref": "VPC"
+            }
+        }
+    }
+}

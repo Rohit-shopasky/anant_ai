@@ -1,0 +1,17 @@
+services:
+  app:
+    image: ${IMAGE}
+    container_name: anantai_app
+    restart: always
+
+    ports:
+      - "80:3000"
+
+    environment:
+      - NODE_ENV=development
+
+    env_file:
+      - .env
+
+    volumes:
+      - ./logs:/usr/src/app/logs1

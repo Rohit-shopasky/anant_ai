@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meta Webhook Payloads - Super Admin</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Login Section */
+        #loginSection {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+        .login-box h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #4f46e5;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #4f46e5;
+            color: white;
+            width: 100%;
+        }
+        .btn-primary:hover {
+            background: #4338ca;
+        }
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #333;
+        }
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 12px;
+        }
+        .error-msg {
+            color: #ef4444;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        /* Dashboard Section */
+        #dashboardSection {
+            display: none;
+        }
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            color: #333;
+            font-size: 24px;
+        }
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .content-box {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+        .content-header {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .content-header h2 {
+            color: #333;
+            font-size: 18px;
+        }
+        .filters {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .filters input, .filters select {
+            padding: 10px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .stat-card h4 {
+            color: #999;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #333;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 16px 20px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background: #f9fafb;
+            font-weight: 600;
+            color: #555;
+            font-size: 13px;
+            text-transform: uppercase;
+        }
+        tr:hover {
+            background: #f9fafb;
+        }
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .badge-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .badge-info {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+        .badge-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        .pagination {
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+        .pagination button {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .pagination button:hover:not(:disabled) {
+            background: #4f46e5;
+            color: white;
+            border-color: #4f46e5;
+        }
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .pagination span {
+            color: #666;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal.show {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-content h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        .payload-content {
+            background: #f8f9fa;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .payload-content pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .info-item {
+            background: #f8f9fa;
+            padding: 12px 16px;
+            border-radius: 8px;
+        }
+        .info-item label {
+            display: block;
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+        .info-item span {
+            color: #333;
+            font-weight: 500;
+        }
+        .back-link {
+            color: #4f46e5;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Section -->
+    <div id="loginSection">
+        <div class="login-box">
+            <h2>Super Admin Login</h2>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="email" placeholder="Enter your email">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Enter your password">
+            </div>
+            <button class="btn btn-primary" id="loginBtn">Login</button>
+            <div id="loginError" class="error-msg"></div>
+        </div>
+    </div>
+
+    <!-- Dashboard Section -->
+    <div id="dashboardSection" class="container">
+        <div class="header">
+            <div>
+                <h1>Meta Webhook Payloads</h1>
+                <a href="/superadmin" class="back-link">Back to Super Admin Dashboard</a>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-secondary btn-sm" id="refreshBtn">Refresh</button>
+                <button class="btn btn-danger btn-sm" id="logoutBtn">Logout</button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats">
+            <div class="stat-card">
+                <h4>Total Payloads</h4>
+                <div class="value" id="statTotal">0</div>
+            </div>
+            <div class="stat-card">
+                <h4>Current Page</h4>
+                <div class="value" id="statPage">1</div>
+            </div>
+            <div class="stat-card">
+                <h4>Total Pages</h4>
+                <div class="value" id="statTotalPages">1</div>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content-box">
+            <div class="content-header">
+                <h2>Webhook Payloads</h2>
+                <div class="filters">
+                    <select id="filterWebhookType">
+                        <option value="">All Webhook Types</option>
+                        <option value="whatsapp_business_account">WhatsApp Business</option>
+                        <option value="instagram">Instagram</option>
+                        <option value="page">Facebook Page</option>
+                    </select>
+                    <select id="filterProcessedStatus">
+                        <option value="">All Status</option>
+                        <option value="received">Received</option>
+                        <option value="pending">Pending</option>
+                        <option value="processed">Processed</option>
+                        <option value="failed">Failed</option>
+                    </select>
+                    <input type="text" id="filterOrgId" placeholder="Org ID" style="width: 100px;">
+                    <select id="filterLimit">
+                        <option value="25">25 per page</option>
+                        <option value="50">50 per page</option>
+                        <option value="100">100 per page</option>
+                    </select>
+                    <button class="btn btn-primary btn-sm" id="searchBtn">Search</button>
+                </div>
+            </div>
+            <div style="padding: 15px 20px; background: #f8f9fa; border-bottom: 1px solid #ddd; display: flex; gap: 10px; align-items: center;">
+                <strong>Delete old logs:</strong>
+                <select id="deleteWebhookRange" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px;">
+                    <option value="">Select time range</option>
+                    <option value="h:1">Older than 1 hour</option>
+                    <option value="h:2">Older than 2 hours</option>
+                    <option value="h:6">Older than 6 hours</option>
+                    <option value="h:12">Older than 12 hours</option>
+                    <option value="h:24">Older than 24 hours</option>
+                    <option value="d:1">Older than 1 day</option>
+                    <option value="d:7">Older than 1 week</option>
+                    <option value="d:30">Older than 1 month</option>
+                    <option value="d:90">Older than 3 months</option>
+                    <option value="d:180">Older than 6 months</option>
+                    <option value="d:365">Older than 1 year</option>
+                </select>
+                <button class="btn btn-danger btn-sm" id="deleteWebhookBtn" style="background: #dc3545;">Delete</button>
+            </div>
+
+            <div id="tableContent">
+                <div class="loading">Loading webhook payloads...</div>
+            </div>
+
+            <div class="pagination" id="pagination">
+                <button id="prevBtn" disabled>Previous</button>
+                <span id="pageInfo">Page 1 of 1</span>
+                <button id="nextBtn" disabled>Next</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Payload Modal -->
+    <div id="viewPayloadModal" class="modal">
+        <div class="modal-content">
+            <h3>Payload Details</h3>
+            <div class="info-grid" id="payloadInfo">
+                <!-- Info will be populated dynamically -->
+            </div>
+            <h4 style="margin-bottom: 10px; color: #333;">Payload Data</h4>
+            <div class="payload-content">
+                <pre id="payloadData"></pre>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-danger" id="deletePayloadBtn">Delete</button>
+                <button class="btn btn-secondary" id="closeViewModal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <h3>Confirm Delete</h3>
+            <p style="color: #666; margin-bottom: 20px;">Are you sure you want to delete this webhook payload? This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancelDeleteBtn">Cancel</button>
+                <button class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('superadmin_token');
+        let currentPage = 1;
+        let totalPages = 1;
+        let selectedPayloadId = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if already logged in
+            if (token) {
+                showDashboard();
+                loadPayloads();
+            }
+
+            // Login button
+            document.getElementById('loginBtn').addEventListener('click', login);
+
+            // Enter key on password field
+            document.getElementById('password').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') login();
+            });
+
+            // Logout button
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+
+            // Refresh button
+            document.getElementById('refreshBtn').addEventListener('click', function() {
+                loadPayloads();
+            });
+
+            // Search button
+            document.getElementById('searchBtn').addEventListener('click', function() {
+                currentPage = 1;
+                loadPayloads();
+            });
+
+            // Pagination buttons
+            document.getElementById('prevBtn').addEventListener('click', function() {
+                if (currentPage > 1) {
+                    currentPage--;
+                    loadPayloads();
+                }
+            });
+
+            document.getElementById('nextBtn').addEventListener('click', function() {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    loadPayloads();
+                }
+            });
+
+            // Modal close buttons
+            document.getElementById('closeViewModal').addEventListener('click', function() {
+                document.getElementById('viewPayloadModal').classList.remove('show');
+            });
+
+            document.getElementById('cancelDeleteBtn').addEventListener('click', function() {
+                document.getElementById('deleteModal').classList.remove('show');
+            });
+
+            // Delete buttons
+            document.getElementById('deletePayloadBtn').addEventListener('click', function() {
+                document.getElementById('viewPayloadModal').classList.remove('show');
+                document.getElementById('deleteModal').classList.add('show');
+            });
+
+            document.getElementById('confirmDeleteBtn').addEventListener('click', deletePayload);
+
+            // Delete old webhooks button
+            document.getElementById('deleteWebhookBtn').addEventListener('click', deleteOldWebhooks);
+        });
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorEl = document.getElementById('loginError');
+
+            if (!email || !password) {
+                errorEl.textContent = 'Please enter email and password';
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.token) {
+                    // Check if user has SUPER_ADMIN role
+                    if (!data.roles || !data.roles.includes('SUPER_ADMIN')) {
+                        errorEl.textContent = 'Access denied. Super Admin role required.';
+                        return;
+                    }
+
+                    token = data.token;
+                    localStorage.setItem('superadmin_token', token);
+                    showDashboard();
+                    loadPayloads();
+                } else {
+                    errorEl.textContent = data.message || 'Login failed';
+                }
+            } catch (error) {
+                errorEl.textContent = 'Connection error. Please try again.';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('superadmin_token');
+            token = null;
+            document.getElementById('loginSection').style.display = 'flex';
+            document.getElementById('dashboardSection').style.display = 'none';
+        }
+
+        function showDashboard() {
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('dashboardSection').style.display = 'block';
+        }
+
+        async function loadPayloads() {
+            const tableContent = document.getElementById('tableContent');
+            tableContent.innerHTML = '<div class="loading">Loading webhook payloads...</div>';
+
+            const webhookType = document.getElementById('filterWebhookType').value;
+            const processedStatus = document.getElementById('filterProcessedStatus').value;
+            const orgId = document.getElementById('filterOrgId').value;
+            const limit = document.getElementById('filterLimit').value;
+
+            let url = `/api/meta-webhook-payloads?page=${currentPage}&limit=${limit}`;
+            if (webhookType) url += `&webhookType=${encodeURIComponent(webhookType)}`;
+            if (processedStatus) url += `&processedStatus=${encodeURIComponent(processedStatus)}`;
+            if (orgId) url += `&orgId=${orgId}`;
+
+            try {
+                const response = await fetch(url, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.status === 401) {
+                    logout();
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    totalPages = data.totalPages || 1;
+                    updateStats(data);
+                    renderTable(data.data || []);
+                    updatePagination();
+                } else {
+                    tableContent.innerHTML = `<div class="empty-state">Error: ${data.message || 'Failed to load data'}</div>`;
+                }
+            } catch (error) {
+                tableContent.innerHTML = '<div class="empty-state">Connection error. Please try again.</div>';
+            }
+        }
+
+        function updateStats(data) {
+            document.getElementById('statTotal').textContent = data.total || 0;
+            document.getElementById('statPage').textContent = data.page || 1;
+            document.getElementById('statTotalPages').textContent = data.totalPages || 1;
+        }
+
+        function renderTable(payloads) {
+            const tableContent = document.getElementById('tableContent');
+
+            if (!payloads || payloads.length === 0) {
+                tableContent.innerHTML = '<div class="empty-state">No webhook payloads found.</div>';
+                return;
+            }
+
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Org ID</th>
+                            <th>Webhook Type</th>
+                            <th>Object Type</th>
+                            <th>Status</th>
+                            <th>Created At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            payloads.forEach(payload => {
+                const statusBadge = getStatusBadge(payload.processedStatus);
+                const createdAt = new Date(payload.createdAt).toLocaleString();
+
+                html += `
+                    <tr>
+                        <td>${payload.id || payload._id}</td>
+                        <td>${payload.orgId || '-'}</td>
+                        <td>${payload.webhookType || '-'}</td>
+                        <td>${payload.objectType || '-'}</td>
+                        <td><span class="badge ${statusBadge.class}">${statusBadge.text}</span></td>
+                        <td>${createdAt}</td>
+                        <td>
+                            <button class="btn btn-primary btn-sm" onclick="viewPayload('${payload.id || payload._id}')">View</button>
+                            <button class="btn btn-danger btn-sm" onclick="confirmDelete('${payload.id || payload._id}')">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            tableContent.innerHTML = html;
+        }
+
+        function getStatusBadge(status) {
+            switch (status) {
+                case 'received':
+                    return { class: 'badge-info', text: 'Received' };
+                case 'processed':
+                    return { class: 'badge-success', text: 'Processed' };
+                case 'failed':
+                    return { class: 'badge-danger', text: 'Failed' };
+                case 'pending':
+                default:
+                    return { class: 'badge-warning', text: 'Pending' };
+            }
+        }
+
+        function updatePagination() {
+            document.getElementById('prevBtn').disabled = currentPage <= 1;
+            document.getElementById('nextBtn').disabled = currentPage >= totalPages;
+            document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages}`;
+        }
+
+        async function viewPayload(id) {
+            selectedPayloadId = id;
+
+            try {
+                const response = await fetch(`/api/meta-webhook-payloads/${id}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.status === 401) {
+                    logout();
+                    return;
+                }
+
+                const result = await response.json();
+
+                if (response.ok && result.data) {
+                    const payload = result.data;
+
+                    document.getElementById('payloadInfo').innerHTML = `
+                        <div class="info-item">
+                            <label>ID</label>
+                            <span>${payload.id}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Org ID</label>
+                            <span>${payload.orgId || '-'}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Webhook Type</label>
+                            <span>${payload.webhookType || '-'}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Object Type</label>
+                            <span>${payload.objectType || '-'}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Status</label>
+                            <span>${payload.processedStatus || '-'}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Created At</label>
+                            <span>${new Date(payload.createdAt).toLocaleString()}</span>
+                        </div>
+                        ${payload.errorMessage ? `
+                        <div class="info-item" style="grid-column: 1 / -1;">
+                            <label>Error Message</label>
+                            <span style="color: #ef4444;">${payload.errorMessage}</span>
+                        </div>
+                        ` : ''}
+                    `;
+
+                    document.getElementById('payloadData').textContent = JSON.stringify(payload.payload, null, 2);
+                    document.getElementById('viewPayloadModal').classList.add('show');
+                } else {
+                    alert('Failed to load payload details');
+                }
+            } catch (error) {
+                alert('Connection error. Please try again.');
+            }
+        }
+
+        function confirmDelete(id) {
+            selectedPayloadId = id;
+            document.getElementById('deleteModal').classList.add('show');
+        }
+
+        async function deletePayload() {
+            if (!selectedPayloadId) return;
+
+            try {
+                const response = await fetch(`/api/meta-webhook-payloads/${selectedPayloadId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.status === 401) {
+                    logout();
+                    return;
+                }
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('deleteModal').classList.remove('show');
+                    loadPayloads();
+                } else {
+                    alert('Failed to delete: ' + (result.message || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Connection error. Please try again.');
+            }
+        }
+
+        async function deleteOldWebhooks() {
+            const rangeValue = document.getElementById('deleteWebhookRange').value;
+
+            if (!rangeValue) {
+                alert('Please select a time range');
+                return;
+            }
+
+            const rangeText = document.getElementById('deleteWebhookRange').selectedOptions[0].text;
+
+            if (!confirm(`Are you sure you want to delete all webhook payloads ${rangeText.toLowerCase()}? This action cannot be undone.`)) {
+                return;
+            }
+
+            try {
+                // Parse the value format: h:X for hours, d:X for days
+                const [type, value] = rangeValue.split(':');
+                const queryParam = type === 'h'
+                    ? `hoursOld=${value}`
+                    : `daysOld=${value}`;
+
+                const response = await fetch(`/api/meta-webhook-payloads?${queryParam}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.status === 401) {
+                    logout();
+                    return;
+                }
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert(`Successfully deleted ${result.deletedCount} webhook payload(s)`);
+                    document.getElementById('deleteWebhookRange').value = '';
+                    loadPayloads();
+                } else {
+                    alert('Failed to delete: ' + (result.message || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Connection error. Please try again.');
+            }
+        }
+    </script>
+</body>
+</html>

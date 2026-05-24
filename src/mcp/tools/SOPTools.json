@@ -1,0 +1,390 @@
+[
+    {
+        "type": "function",
+        "title": "sop",
+        "description": "Create a new SOP treatment type (e.g., Obstetric, IVF, IUI).",
+        "function": {
+            "name": "createSOPTreatmentType",
+            "description": "Create a new SOP treatment type for the organization. Treatment types define the different SOPs like Obstetric, IVF, IUI etc.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Name of the treatment type (e.g., Obstetric, IVF, IUI, General Pregnancy, Donor, Egg Freezing)."
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "Description of the treatment type."
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Status of the treatment type.",
+                        "enum": ["ACTIVE", "DRAFT", "ARCHIVED"],
+                        "default": "ACTIVE"
+                    }
+                },
+                "required": ["name"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "sop",
+        "description": "List all SOP treatment types for the organization.",
+        "function": {
+            "name": "listSOPTreatmentTypes",
+            "description": "Retrieve all SOP treatment types configured for the organization.",
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": []
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "sop",
+        "description": "Get a specific SOP treatment type with all its events and tasks.",
+        "function": {
+            "name": "getSOPTreatmentType",
+            "description": "Get full details of a treatment type including all events and their task templates.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "treatmentTypeId": {
+                        "type": "string",
+                        "description": "The ID of the treatment type to retrieve."
+                    }
+                },
+                "required": ["treatmentTypeId"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "sop",
+        "description": "Update an existing SOP treatment type.",
+        "function": {
+            "name": "updateSOPTreatmentType",
+            "description": "Update name, description, or status of an SOP treatment type.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "treatmentTypeId": {
+                        "type": "string",
+                        "description": "The ID of the treatment type to update."
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "New name for the treatment type.",
+                        "nullable": true
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "New description for the treatment type.",
+                        "nullable": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "New status for the treatment type.",
+                        "enum": ["ACTIVE", "DRAFT", "ARCHIVED"],
+                        "nullable": true
+                    }
+                },
+                "required": ["treatmentTypeId"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "sop",
+        "description": "Delete (archive) an SOP treatment type and all its events and tasks.",
+        "function": {
+            "name": "deleteSOPTreatmentType",
+            "description": "Soft-delete a treatment type. This archives the treatment type and all associated events and task templates.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "treatmentTypeId": {
+                        "type": "string",
+                        "description": "The ID of the treatment type to delete."
+                    }
+                },
+                "required": ["treatmentTypeId"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "sop",
+        "description": "Create a new event/phase for an SOP treatment type.",
+        "function": {
+            "name": "createSOPEvent",
+            "description": "Create a new timeline event (phase) for a treatment type. Events represent milestones like First Visit, Viability Scan, etc.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "treatmentTypeId": {
+                        "type": "string",
+                        "description": "The ID of the treatment type to add the event to."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Title of the event (e.g., First Trimester Visit, Viability Scan)."
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "Description of the event.",
+                        "nullable": true
+                    },
+                    "order": {
+                        "type": "number",
+                        "description": "Order/sequence of the event in the timeline.",
+                        "minimum": 1
+                    },
+                    "timeUnit": {
+                        "type": "string",
+                        "description": "Time unit for scheduling.",
+                        "enum": ["week", "day"],
+                        "default": "week"
+                    },
+                    "week": {
+                        "type": "number",
+                        "description": "Week number (if timeUnit is week).",
+                        "nullable": true,
+                        "minimum": 1
+                    },
+                    "day": {
+                        "type": "number",
+                        "description": "Day number (if timeUnit is day).",
+                        "nullable": true,
+                        "minimum": 1
+                    },
+                    "triggerCondition": {
+                        "type": "string",
+                        "description": "How this event is triggered.",
+                        "enum": ["AUTO", "CONDITIONAL", "MANUAL"],
+                        "default": "AUTO"
+                    }
+                },
+                "required": ["treatmentTypeId", "title", "order"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "sop",
+        "description": "List all events for an SOP treatment type.",
+        "function": {
+            "name": "listSOPEvents",
+            "description": "Retrieve all events (phases) for a specific treatment type, ordered by sequence.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "treatmentTypeId": {
+                        "type": "string",
+                        "description": "The ID of the treatment type."
+                    }
+                },
+                "required": ["treatmentTypeId"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "sop",
+        "description": "Update an existing SOP event.",
+        "function": {
+            "name": "updateSOPEvent",
+            "description": "Update title, description, order, time unit, or trigger condition of an SOP event.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "eventId": {
+                        "type": "string",
+                        "description": "The ID of the event to update."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "New title for the event.",
+                        "nullable": true
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "New description.",
+                        "nullable": true
+                    },
+                    "order": {
+                        "type": "number",
+                        "description": "New order/sequence number.",
+                        "nullable": true,
+                        "minimum": 1
+                    },
+                    "timeUnit": {
+                        "type": "string",
+                        "description": "New time unit.",
+                        "enum": ["week", "day"],
+                        "nullable": true
+                    },
+                    "week": {
+                        "type": "number",
+                        "description": "New week number.",
+                        "nullable": true
+                    },
+                    "day": {
+                        "type": "number",
+                        "description": "New day number.",
+                        "nullable": true
+                    }
+                },
+                "required": ["eventId"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "sop",
+        "description": "Delete an SOP event and all its task templates.",
+        "function": {
+            "name": "deleteSOPEvent",
+            "description": "Soft-delete an event and all task templates attached to it.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "eventId": {
+                        "type": "string",
+                        "description": "The ID of the event to delete."
+                    }
+                },
+                "required": ["eventId"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "sop",
+        "description": "Create a new task template for an SOP event.",
+        "function": {
+            "name": "createSOPTaskTemplate",
+            "description": "Create a task template attached to an event. Task templates define investigations, counselling, medications, procedures, etc.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "eventId": {
+                        "type": "string",
+                        "description": "The ID of the event to add the task to."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Title of the task (e.g., Dating Scan, Blood Test Panel)."
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "Description of the task.",
+                        "nullable": true
+                    },
+                    "category": {
+                        "type": "string",
+                        "description": "Category of the task (e.g., Investigation, Counselling, Task, Medication, Procedure)."
+                    },
+                    "assignedRole": {
+                        "type": "string",
+                        "description": "Role or doctor name assigned to this task.",
+                        "nullable": true
+                    },
+                    "order": {
+                        "type": "number",
+                        "description": "Order of the task within the event.",
+                        "minimum": 1,
+                        "default": 1
+                    }
+                },
+                "required": ["eventId", "title", "category"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "sop",
+        "description": "List all task templates for an SOP event.",
+        "function": {
+            "name": "listSOPTaskTemplates",
+            "description": "Retrieve all task templates for a specific event, ordered by sequence.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "eventId": {
+                        "type": "string",
+                        "description": "The ID of the event."
+                    }
+                },
+                "required": ["eventId"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "sop",
+        "description": "Update an existing SOP task template.",
+        "function": {
+            "name": "updateSOPTaskTemplate",
+            "description": "Update title, description, category, assigned role, or order of a task template.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "taskId": {
+                        "type": "string",
+                        "description": "The ID of the task template to update."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "New title.",
+                        "nullable": true
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "New description.",
+                        "nullable": true
+                    },
+                    "category": {
+                        "type": "string",
+                        "description": "New category.",
+                        "nullable": true
+                    },
+                    "assignedRole": {
+                        "type": "string",
+                        "description": "New assigned role.",
+                        "nullable": true
+                    },
+                    "order": {
+                        "type": "number",
+                        "description": "New order.",
+                        "nullable": true,
+                        "minimum": 1
+                    }
+                },
+                "required": ["taskId"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "sop",
+        "description": "Delete an SOP task template.",
+        "function": {
+            "name": "deleteSOPTaskTemplate",
+            "description": "Soft-delete a task template from an event.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "taskId": {
+                        "type": "string",
+                        "description": "The ID of the task template to delete."
+                    }
+                },
+                "required": ["taskId"]
+            }
+        }
+    }
+]

@@ -1,0 +1,368 @@
+{
+    "version": "1",
+    "type": "wizard",
+    "steps": [
+        {
+            "id": "start",
+            "title": "Lead Assistant",
+            "type": "choice",
+            "content": "What would you like to do?",
+            "choices": [
+                {
+                    "id": "addLead",
+                    "title": "Add New Lead"
+                },
+                {
+                    "id": "updateLead",
+                    "title": "Update Lead"
+                },
+                {
+                    "id": "listLeads",
+                    "title": "List Leads"
+                },
+                {
+                    "id": "searchLeads",
+                    "title": "Search Leads"
+                },
+                {
+                    "id": "addActivity",
+                    "title": "Add Activity"
+                },
+                {
+                    "id": "fullInfo",
+                    "title": "Lead Full Info"
+                }
+            ]
+        },
+        {
+            "id": "addLead",
+            "title": "Add New Lead",
+            "type": "form",
+            "fields": [
+                {
+                    "id": "name",
+                    "label": "Name",
+                    "type": "text",
+                    "required": true
+                },
+                {
+                    "id": "mobileNumber",
+                    "label": "Mobile Number",
+                    "type": "text",
+                    "required": true
+                },
+                {
+                    "id": "source",
+                    "label": "Source",
+                    "type": "select",
+                    "options": [
+                        "WALK_IN",
+                        "CALL",
+                        "WEBSITE",
+                        "REFERRAL",
+                        "SOCIAL_MEDIA",
+                        "OTHER",
+                        "WHATSAPP",
+                        "INSTAGRAM",
+                        "FACEBOOK"
+                    ]
+                },
+                {
+                    "id": "notes",
+                    "label": "Description / Notes",
+                    "type": "textarea",
+                    "required": true
+                },
+                {
+                    "id": "email",
+                    "label": "Email",
+                    "type": "text"
+                },
+                {
+                    "id": "gender",
+                    "label": "Gender",
+                    "type": "select",
+                    "options": [
+                        "MALE",
+                        "FEMALE",
+                        "OTHERS"
+                    ]
+                },
+                {
+                    "id": "age",
+                    "label": "Age",
+                    "type": "number"
+                },
+                {
+                    "id": "dob",
+                    "label": "DOB (DD/MM/YYYY)",
+                    "type": "text"
+                },
+                {
+                    "id": "language",
+                    "label": "Language",
+                    "type": "text"
+                },
+                {
+                    "id": "others",
+                    "label": "Other Notes",
+                    "type": "textarea"
+                },
+                {
+                    "id": "followUpDate",
+                    "label": "Next Follow-up Date",
+                    "type": "datetime"
+                }
+            ],
+            "submit": {
+                "type": "conversation",
+                "title": "Lead Created",
+                "invoke": {
+                    "tool": "addNewLead",
+                    "argumentsFromForm": true
+                },
+                "next": "start"
+            }
+        },
+        {
+            "id": "updateLead",
+            "title": "Update Lead",
+            "type": "form",
+            "fields": [
+                {
+                    "id": "mobileNumber",
+                    "label": "Mobile Number (Lead Identifier)",
+                    "type": "text",
+                    "required": true
+                },
+                {
+                    "id": "name",
+                    "label": "Name",
+                    "type": "text"
+                },
+                {
+                    "id": "source",
+                    "label": "Source",
+                    "type": "select",
+                    "options": [
+                        "WALK_IN",
+                        "CALL",
+                        "WEBSITE",
+                        "REFERRAL",
+                        "SOCIAL_MEDIA",
+                        "OTHER",
+                        "WHATSAPP",
+                        "INSTAGRAM",
+                        "FACEBOOK"
+                    ]
+                },
+                {
+                    "id": "description",
+                    "label": "Description / Notes",
+                    "type": "textarea"
+                },
+                {
+                    "id": "email",
+                    "label": "Email",
+                    "type": "text"
+                },
+                {
+                    "id": "gender",
+                    "label": "Gender",
+                    "type": "select",
+                    "options": [
+                        "MALE",
+                        "FEMALE",
+                        "OTHERS"
+                    ]
+                },
+                {
+                    "id": "age",
+                    "label": "Age",
+                    "type": "number"
+                },
+                {
+                    "id": "dob",
+                    "label": "DOB (DD/MM/YYYY)",
+                    "type": "text"
+                },
+                {
+                    "id": "language",
+                    "label": "Language",
+                    "type": "text"
+                },
+                {
+                    "id": "others",
+                    "label": "Other Notes",
+                    "type": "textarea"
+                },
+                {
+                    "id": "followUpDate",
+                    "label": "Follow-up Date",
+                    "type": "datetime"
+                }
+            ],
+            "submit": {
+                "type": "conversation",
+                "title": "Lead Updated",
+                "invoke": {
+                    "tool": "updateLead",
+                    "argumentsFromForm": true
+                },
+                "next": "start"
+            }
+        },
+        {
+            "id": "listLeads",
+            "title": "Lead List",
+            "type": "conversation",
+            "content": "Fetching leads...",
+            "invoke": {
+                "tool": "getLeadList",
+                "arguments": {
+                    "skip": 0,
+                    "limit": 20
+                }
+            },
+            "next": "start"
+        },
+        {
+            "id": "searchLeads",
+            "title": "Search Leads",
+            "type": "form",
+            "fields": [
+                {
+                    "id": "search",
+                    "label": "Keyword",
+                    "type": "text"
+                },
+                {
+                    "id": "status",
+                    "label": "Status",
+                    "type": "select",
+                    "options": [
+                        "NEW",
+                        "NOT_PICKUP",
+                        "NOT_INTERESTED",
+                        "FOLLOW_UP",
+                        "CONVERTED",
+                        "DROPPED",
+                        "DEACTIVATED"
+                    ]
+                }
+            ],
+            "submit": {
+                "type": "conversation",
+                "title": "Search Results",
+                "invoke": {
+                    "tool": "getLeadList",
+                    "argumentsFromForm": true
+                },
+                "next": "start"
+            }
+        },
+        {
+            "id": "addActivity",
+            "title": "Add Activity",
+            "type": "form",
+            "fields": [
+                {
+                    "id": "mobileNumber",
+                    "label": "Lead Mobile Number",
+                    "type": "text",
+                    "required": true
+                },
+                {
+                    "id": "activityType",
+                    "label": "Activity Type",
+                    "type": "select",
+                    "required": true,
+                    "options": [
+                        "PHONE_CALL",
+                        "EMAIL",
+                        "APPOINTMENT",
+                        "NOTE",
+                        "TASK",
+                        "DOCUMENT",
+                        "TREATMENT",
+                        "FOLLOW_UP",
+                        "OTHER"
+                    ]
+                },
+                {
+                    "id": "title",
+                    "label": "Title",
+                    "type": "text",
+                    "required": true
+                },
+                {
+                    "id": "description",
+                    "label": "Description",
+                    "type": "textarea"
+                },
+                {
+                    "id": "activityTime",
+                    "label": "Activity Date & Time",
+                    "type": "datetime",
+                    "required": true
+                },
+                {
+                    "id": "source",
+                    "label": "Source",
+                    "type": "text"
+                },
+                {
+                    "id": "result",
+                    "label": "Result",
+                    "type": "text"
+                },
+                {
+                    "id": "nextAction",
+                    "label": "Next Action",
+                    "type": "text"
+                },
+                {
+                    "id": "duration",
+                    "label": "Duration (min)",
+                    "type": "number"
+                },
+                {
+                    "id": "noteTags",
+                    "label": "Tags",
+                    "type": "tags"
+                }
+            ],
+            "submit": {
+                "type": "conversation",
+                "title": "Activity Added",
+                "invoke": {
+                    "tool": "addActivity",
+                    "argumentsFromForm": true
+                },
+                "next": "start"
+            }
+        },
+        {
+            "id": "fullInfo",
+            "title": "Lead Full Info",
+            "type": "form",
+            "fields": [
+                {
+                    "id": "mobileNumber",
+                    "label": "Mobile Number",
+                    "type": "text",
+                    "required": true
+                }
+            ],
+            "submit": {
+                "type": "conversation",
+                "title": "Lead Details",
+                "invoke": {
+                    "tool": "getLeadFullInfo",
+                    "argumentsFromForm": true
+                },
+                "next": "start"
+            }
+        }
+    ]
+}

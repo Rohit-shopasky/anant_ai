@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lambda API Tester</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        /* Login Section */
+        #loginSection {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+        .login-box h2 { text-align: center; color: #333; margin-bottom: 30px; }
+        .login-form-group { margin-bottom: 20px; }
+        .login-form-group label { display: block; margin-bottom: 8px; color: #555; font-weight: 500; }
+        .login-form-group input {
+            width: 100%; padding: 12px 16px; border: 1px solid #ddd;
+            border-radius: 8px; font-size: 14px; transition: border-color 0.3s;
+        }
+        .login-form-group input:focus { outline: none; border-color: #6366f1; }
+        .login-btn {
+            width: 100%; padding: 12px 24px; border: none; border-radius: 8px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            background: #6366f1; color: white; transition: background 0.3s;
+        }
+        .login-btn:hover { background: #4f46e5; }
+        .error-msg { color: #ef4444; text-align: center; margin-top: 15px; font-size: 14px; }
+
+        /* Dashboard */
+        #dashboardSection { display: none; }
+        header {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white; padding: 24px 32px; border-radius: 12px;
+            margin-bottom: 24px; display: flex; justify-content: space-between;
+            align-items: center; flex-wrap: wrap; gap: 12px;
+        }
+        header h1 { font-size: 24px; }
+        .header-sub { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+        .header-right { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .base-url-group { display: flex; align-items: center; gap: 8px; }
+        .base-url-group label { font-size: 13px; opacity: 0.9; }
+        .base-url-group input {
+            padding: 8px 12px; border: none; border-radius: 6px; font-size: 13px;
+            width: 280px; background: rgba(255,255,255,0.2); color: white;
+        }
+        .base-url-group input::placeholder { color: rgba(255,255,255,0.6); }
+        .btn-header {
+            padding: 8px 16px; border: 2px solid rgba(255,255,255,0.4);
+            border-radius: 6px; background: transparent; color: white;
+            font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-header:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.7); }
+
+        /* Service info bar */
+        .service-info {
+            display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap;
+        }
+        .info-chip {
+            background: white; padding: 8px 16px; border-radius: 8px;
+            font-size: 13px; color: #555; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+        .info-chip strong { color: #333; }
+
+        /* Grid */
+        .api-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 900px) { .api-grid { grid-template-columns: 1fr; } }
+
+        .api-card {
+            background: white; border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            overflow: hidden; transition: box-shadow 0.2s;
+        }
+        .api-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .api-card.full-width { grid-column: 1 / -1; }
+
+        .card-header {
+            padding: 16px 20px; border-bottom: 1px solid #f0f0f0;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .method-badge {
+            color: white; padding: 3px 10px; border-radius: 4px;
+            font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+        }
+        .method-post { background: #10b981; }
+        .method-get { background: #3b82f6; }
+        .method-put { background: #f59e0b; }
+        .method-delete { background: #ef4444; }
+        .method-any { background: #8b5cf6; }
+        .card-header h3 { font-size: 16px; color: #333; }
+        .card-header .path { font-size: 12px; color: #888; margin-left: auto; font-family: monospace; }
+        .card-meta {
+            padding: 8px 20px; background: #fafafa; border-bottom: 1px solid #f0f0f0;
+            font-size: 11px; color: #888; display: flex; gap: 16px;
+        }
+
+        .card-body { padding: 20px; }
+        .card-desc { font-size: 13px; color: #666; margin-bottom: 16px; line-height: 1.5; }
+
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #555; font-weight: 500; font-size: 13px; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 10px 14px; border: 1px solid #ddd;
+            border-radius: 8px; font-size: 13px; transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #6366f1; }
+        .form-group textarea { resize: vertical; min-height: 60px; font-family: monospace; }
+        .form-group .hint { font-size: 11px; color: #999; margin-top: 3px; }
+        .form-group .required { color: #ef4444; }
+
+        .btn {
+            padding: 10px 20px; border: none; border-radius: 8px;
+            font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-primary { background: #6366f1; color: white; }
+        .btn-primary:hover { background: #4f46e5; }
+        .btn-secondary { background: #f3f4f6; color: #374151; }
+        .btn-secondary:hover { background: #e5e7eb; }
+        .btn-group { display: flex; gap: 8px; margin-top: 8px; }
+
+        .response-box { margin-top: 14px; display: none; }
+        .response-box.visible { display: block; }
+        .response-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+        .status-badge { padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+        .status-badge.ok { background: #d1fae5; color: #065f46; }
+        .status-badge.err { background: #fee2e2; color: #991b1b; }
+        .response-time { font-size: 11px; color: #999; }
+        .response-body {
+            background: #1e1e2e; color: #cdd6f4; padding: 14px; border-radius: 8px;
+            font-family: 'SF Mono', Consolas, monospace; font-size: 12px;
+            line-height: 1.6; max-height: 300px; overflow: auto;
+            white-space: pre-wrap; word-break: break-word;
+        }
+
+        .loading-state {
+            text-align: center; padding: 60px 20px; color: #888; font-size: 15px;
+        }
+        .schedule-badge {
+            background: #dbeafe; color: #1e40af; padding: 2px 8px;
+            border-radius: 4px; font-size: 11px; font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Section -->
+    <div id="loginSection">
+        <div class="login-box">
+            <h2>Super Admin Login</h2>
+            <p style="text-align:center; color:#666; margin-bottom:24px; font-size:14px;">Login to access Lambda API Tester</p>
+            <div class="login-form-group">
+                <label>Email</label>
+                <input type="email" id="email" placeholder="Enter your email">
+            </div>
+            <div class="login-form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Enter your password">
+            </div>
+            <button class="login-btn" id="loginBtn">Login</button>
+            <div id="loginError" class="error-msg"></div>
+        </div>
+    </div>
+
+    <!-- Dashboard Section -->
+    <div id="dashboardSection" class="container">
+        <header>
+            <div>
+                <h1>Lambda API Tester</h1>
+                <p class="header-sub" id="headerSub">Loading lambda functions...</p>
+            </div>
+            <div class="header-right">
+                <div class="base-url-group">
+                    <label>Base URL:</label>
+                    <input type="text" id="baseUrl" value="http://localhost:4000" placeholder="http://localhost:4000" />
+                </div>
+                <div class="base-url-group">
+                    <label>Access Key ID:</label>
+                    <input type="text" id="accessKeyId" placeholder="x-access-key-id" />
+                </div>
+                <div class="base-url-group">
+                    <label>Secret Key:</label>
+                    <input type="password" id="secretAccessKey" placeholder="x-secret-access-key" />
+                </div>
+                <button class="btn-header" id="refreshFnBtn" title="Reload functions from serverless.yml">Refresh</button>
+                <button class="btn-header" id="logoutBtn">Logout</button>
+            </div>
+        </header>
+
+        <div class="service-info" id="serviceInfo"></div>
+
+        <div id="functionsContainer">
+            <div class="loading-state">Loading lambda functions from serverless.yml...</div>
+        </div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('superadmin_token');
+        let lambdaConfig = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (token) showDashboard();
+            document.getElementById('loginBtn').addEventListener('click', login);
+            document.getElementById('password').addEventListener('keypress', e => { if (e.key === 'Enter') login(); });
+            document.getElementById('email').addEventListener('keypress', e => { if (e.key === 'Enter') login(); });
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+            document.getElementById('refreshFnBtn').addEventListener('click', loadFunctions);
+        });
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorEl = document.getElementById('loginError');
+            if (!email || !password) { errorEl.textContent = 'Please enter email and password'; return; }
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Basic ' + btoa(email + ':' + password) }
+                });
+                const data = await response.json();
+                if (response.ok && data.token) {
+                    if (!data.roles || !data.roles.includes('SUPER_ADMIN')) {
+                        errorEl.textContent = 'Access denied. Super Admin role required.'; return;
+                    }
+                    token = data.token;
+                    localStorage.setItem('superadmin_token', token);
+                    showDashboard();
+                } else {
+                    errorEl.textContent = data.message || 'Login failed';
+                }
+            } catch { errorEl.textContent = 'Connection error. Please try again.'; }
+        }
+
+        function logout() {
+            localStorage.removeItem('superadmin_token');
+            token = null;
+            document.getElementById('loginSection').style.display = 'flex';
+            document.getElementById('dashboardSection').style.display = 'none';
+        }
+
+        function showDashboard() {
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('dashboardSection').style.display = 'block';
+            loadFunctions();
+        }
+
+        async function loadFunctions() {
+            const container = document.getElementById('functionsContainer');
+            container.innerHTML = '<div class="loading-state">Loading lambda functions from serverless.yml...</div>';
+
+            try {
+                const res = await fetch('/api/lambda/functions');
+                lambdaConfig = await res.json();
+
+                if (lambdaConfig.error) {
+                    container.innerHTML = `<div class="loading-state" style="color:#ef4444;">
+                        ${escapeHtml(lambdaConfig.error)}<br>
+                        Make sure serverless.yml exists in the lambda-service directory.
+                    </div>`;
+                    return;
+                }
+
+                if (!lambdaConfig.functions || !lambdaConfig.functions.length) {
+                    container.innerHTML = `<div class="loading-state" style="color:#f59e0b;">
+                        No lambda functions found in serverless.yml.
+                    </div>`;
+                    document.getElementById('headerSub').textContent = '0 functions found';
+                    return;
+                }
+
+                if (lambdaConfig.offlinePort) {
+                    document.getElementById('baseUrl').value = `http://localhost:${lambdaConfig.offlinePort}`;
+                }
+
+                document.getElementById('headerSub').textContent =
+                    `${lambdaConfig.functions.length} functions | ${lambdaConfig.service} | ${lambdaConfig.runtime}`;
+
+                // Service info bar
+                document.getElementById('serviceInfo').innerHTML = `
+                    <div class="info-chip"><strong>Service:</strong> ${lambdaConfig.service}</div>
+                    <div class="info-chip"><strong>Stage:</strong> ${lambdaConfig.stage}</div>
+                    <div class="info-chip"><strong>Runtime:</strong> ${lambdaConfig.runtime}</div>
+                    <div class="info-chip"><strong>Region:</strong> ${lambdaConfig.region}</div>
+                    <div class="info-chip"><strong>Offline Port:</strong> ${lambdaConfig.offlinePort}</div>
+                `;
+
+                renderFunctions(lambdaConfig.functions);
+            } catch (err) {
+                container.innerHTML = `<div class="loading-state" style="color:#ef4444;">
+                    Failed to load functions: ${escapeHtml(err.message)}<br>
+                    Make sure the backend server is running.
+                </div>`;
+            }
+        }
+
+        function renderFunctions(functions) {
+            const container = document.getElementById('functionsContainer');
+            let html = '<div class="api-grid">';
+
+            functions.forEach((fn, idx) => {
+                fn.httpEvents.forEach((evt, evtIdx) => {
+                    const cardId = `fn-${idx}-${evtIdx}`;
+                    const methodClass = `method-${evt.method.toLowerCase()}`;
+
+                    html += `
+                    <div class="api-card">
+                        <div class="card-header">
+                            <span class="method-badge ${methodClass}">${evt.method}</span>
+                            <h3>${formatFnName(fn.name)}</h3>
+                            <span class="path">${evt.path}</span>
+                        </div>
+                        <div class="card-meta">
+                            <span>Timeout: ${fn.timeout}s</span>
+                            <span>Memory: ${fn.memorySize}MB</span>
+                            ${fn.scheduleEvents.length ? fn.scheduleEvents.map(s =>
+                                `<span class="schedule-badge">${s.rate}${s.enabled ? '' : ' (disabled)'}</span>`
+                            ).join('') : ''}
+                        </div>
+                        <div class="card-body">
+                            ${fn.description ? `<p class="card-desc">${escapeHtml(fn.description)}</p>` : ''}
+                            ${renderParamFields(fn.bodyParams, cardId)}
+                            <div class="btn-group">
+                                <button class="btn btn-primary" onclick="callLambda('${evt.path}', '${evt.method}', '${cardId}')">
+                                    Send ${evt.method}
+                                </button>
+                                <button class="btn btn-secondary" onclick="clearResponse('${cardId}-resp')">Clear</button>
+                            </div>
+                            <div class="response-box" id="${cardId}-resp"></div>
+                        </div>
+                    </div>`;
+                });
+            });
+
+            // Custom request card
+            html += `
+            <div class="api-card full-width">
+                <div class="card-header">
+                    <span class="method-badge method-any">ANY</span>
+                    <h3>Custom Lambda Request</h3>
+                    <span class="path">any path</span>
+                </div>
+                <div class="card-body">
+                    <p class="card-desc">Send a custom request to any Lambda endpoint. Useful for testing new or modified endpoints.</p>
+                    <div style="display: grid; grid-template-columns: 120px 1fr; gap: 14px;">
+                        <div class="form-group">
+                            <label>Method</label>
+                            <select id="custom-method">
+                                <option value="GET">GET</option>
+                                <option value="POST" selected>POST</option>
+                                <option value="PUT">PUT</option>
+                                <option value="DELETE">DELETE</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Path <span class="required">*</span></label>
+                            <input type="text" id="custom-path" placeholder="/lambda/google-token" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Request Body (JSON)</label>
+                        <textarea id="custom-body" rows="4" placeholder='{ "orgId": "..." }'></textarea>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" onclick="callCustom()">Send Request</button>
+                        <button class="btn btn-secondary" onclick="clearResponse('custom-resp')">Clear</button>
+                    </div>
+                    <div class="response-box" id="custom-resp"></div>
+                </div>
+            </div>`;
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function renderParamFields(params, cardId) {
+            if (!params || !params.length) {
+                return `<div class="form-group">
+                    <label>Request Body (JSON)</label>
+                    <textarea id="${cardId}-body" rows="3" placeholder='{ "key": "value" }'></textarea>
+                </div>`;
+            }
+
+            let html = '';
+            params.forEach(p => {
+                html += `
+                <div class="form-group">
+                    <label>${p.name} ${p.required ? '<span class="required">*</span>' : ''}</label>
+                    <input type="text" id="${cardId}-${p.name}" placeholder="${p.hint || p.name}" />
+                    ${p.hint && !p.required ? `<p class="hint">${escapeHtml(p.hint)}</p>` : ''}
+                </div>`;
+            });
+            return html;
+        }
+
+        function formatFnName(name) {
+            // camelCase to Title Case: updateGoogleToken -> Update Google Token
+            return name
+                .replace(/([A-Z])/g, ' $1')
+                .replace(/^./, s => s.toUpperCase())
+                .trim();
+        }
+
+        function getBaseUrl() {
+            return document.getElementById('baseUrl').value.replace(/\/+$/, '');
+        }
+
+        function callLambda(urlPath, method, cardId) {
+            // Build body from param fields
+            const fn = findFnByCardId(cardId);
+            let body = {};
+
+            if (fn && fn.bodyParams && fn.bodyParams.length) {
+                fn.bodyParams.forEach(p => {
+                    const el = document.getElementById(`${cardId}-${p.name}`);
+                    if (el && el.value.trim()) {
+                        body[p.name] = el.value.trim();
+                    }
+                });
+
+                // Validate required
+                for (const p of fn.bodyParams) {
+                    if (p.required && !body[p.name]) {
+                        alert(`${p.name} is required`);
+                        return;
+                    }
+                }
+            } else {
+                // Custom JSON body
+                const textarea = document.getElementById(`${cardId}-body`);
+                if (textarea && textarea.value.trim()) {
+                    try { body = JSON.parse(textarea.value.trim()); }
+                    catch { alert('Invalid JSON in request body'); return; }
+                }
+            }
+
+            callApi(urlPath, method, Object.keys(body).length ? body : null, `${cardId}-resp`);
+        }
+
+        function findFnByCardId(cardId) {
+            if (!lambdaConfig) return null;
+            const match = cardId.match(/fn-(\d+)-(\d+)/);
+            if (!match) return null;
+            return lambdaConfig.functions[parseInt(match[1])];
+        }
+
+        async function callApi(urlPath, method, body, respBoxId) {
+            const respBox = document.getElementById(respBoxId);
+            respBox.classList.add('visible');
+            respBox.innerHTML = '<p style="color:#888; font-size:13px;">Loading...</p>';
+
+            const url = getBaseUrl() + urlPath;
+            const start = performance.now();
+
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                const akId = val('accessKeyId');
+                const skKey = val('secretAccessKey');
+                if (akId) headers['X-Access-Key-Id'] = akId;
+                if (skKey) headers['X-Secret-Access-Key'] = skKey;
+                const opts = { method, headers };
+                if (body && method !== 'GET') opts.body = JSON.stringify(body);
+
+                const res = await fetch(url, opts);
+                const elapsed = Math.round(performance.now() - start);
+                let data;
+                const text = await res.text();
+                try { data = JSON.parse(text); } catch { data = text; }
+
+                const isOk = res.status >= 200 && res.status < 300;
+                respBox.innerHTML = `
+                    <div class="response-header">
+                        <span class="status-badge ${isOk ? 'ok' : 'err'}">${res.status} ${res.statusText}</span>
+                        <span class="response-time">${elapsed}ms</span>
+                    </div>
+                    <pre class="response-body">${escapeHtml(JSON.stringify(data, null, 2))}</pre>`;
+            } catch (err) {
+                const elapsed = Math.round(performance.now() - start);
+                respBox.innerHTML = `
+                    <div class="response-header">
+                        <span class="status-badge err">ERROR</span>
+                        <span class="response-time">${elapsed}ms</span>
+                    </div>
+                    <pre class="response-body">${escapeHtml(err.message)}\n\nMake sure serverless-offline is running:\nnpm run dev:lambda</pre>`;
+            }
+        }
+
+        function callCustom() {
+            const method = val('custom-method');
+            const urlPath = val('custom-path');
+            if (!urlPath) { alert('Path is required'); return; }
+
+            let body = null;
+            const rawBody = val('custom-body').trim();
+            if (rawBody && method !== 'GET') {
+                try { body = JSON.parse(rawBody); } catch { alert('Invalid JSON'); return; }
+            }
+            callApi(urlPath, method, body, 'custom-resp');
+        }
+
+        function clearResponse(id) {
+            const box = document.getElementById(id);
+            if (box) { box.classList.remove('visible'); box.innerHTML = ''; }
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function val(id) { return document.getElementById(id).value.trim(); }
+    </script>
+</body>
+</html>

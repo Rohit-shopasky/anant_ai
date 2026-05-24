@@ -1,0 +1,1209 @@
+{
+  "info": {
+    "title": "AnantAI Backend API",
+    "version": "1.0.0",
+    "baseUrl": "/api"
+  },
+  "auth": {
+    "type": "Bearer",
+    "header": "Authorization",
+    "format": "Bearer {token}"
+  },
+  "commonHeaders": {
+    "X-Timezone": {
+      "type": "string",
+      "required": false,
+      "default": "Asia/Kolkata",
+      "description": "Timezone for date operations"
+    },
+    "Content-Type": {
+      "type": "string",
+      "required": true,
+      "default": "application/json"
+    }
+  },
+  "enums": {
+    "LeadStatus": ["NEW", "FOLLOW_UP", "CONVERTED", "DROPPED", "DEACTIVATED", "ALL"],
+    "LeadSource": ["WALK_IN", "CALL", "WEBSITE", "REFERRAL", "SOCIAL_MEDIA", "OTHER", "INSTAGRAM", "WHATSAPP", "MESSENGER", "FACEBOOK", "EMAIL", "ALL"],
+    "Gender": ["MALE", "FEMALE", "OTHERS"],
+    "MaritalStatus": ["MARRIED", "UNMARRIED"],
+    "AppointmentStatus": ["PENDING", "COMPLETED", "CANCELLED"],
+    "ActivityType": ["PHONE_CALL", "EMAIL", "APPOINTMENT", "NOTE", "TASK", "DOCUMENT", "TREATMENT", "FOLLOW_UP", "OTHER", "LEAD_GENERATED", "LEAD_UPDATED", "LEAD_DEACTIVATE", "LEAD_CONVERTED", "LEAD_CREATED", "ADDED_NOTE", "SCHEDULE_CALL", "LEAD_ACTIVATE", "PATIENT_CREATED"],
+    "Role": ["ADMIN", "SUPER_ADMIN", "CEO", "TECHNICIAN", "RECEPTIONIST", "DOCTOR", "PATIENT", "BOT", "NURSE", "LAB_ASSISTANT"],
+    "HospitalRole": ["NURSE", "RECEPTIONIST", "ADMIN", "CEO", "DOCTOR", "TECHNICIAN", "LAB_ASSISTANT"],
+    "UserStatus": ["ACTIVE", "INACTIVE"],
+    "MediaType": ["text", "image", "audio", "video", "document", "button", "unknown", "interactive", "button_reply", "list_reply"],
+    "SortingOrder": ["ASC", "DESC"],
+    "MessageDirection": ["INBOUND", "OUTBOUND"]
+  },
+  "endpoints": {
+    "auth": {
+      "sendOtp": {
+        "method": "POST",
+        "path": "/auth/send-otp",
+        "auth": false,
+        "body": {
+          "mobileNumber": { "type": "string", "required": true, "description": "Mobile with country code (91, 44, 1, 971)" }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "verifyOtp": {
+        "method": "POST",
+        "path": "/auth/verify-otp",
+        "auth": "OTP",
+        "body": {
+          "mobileNumber": { "type": "string", "required": true },
+          "otp": { "type": "string", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "userId": "string",
+            "isNewUser": "boolean",
+            "token": "string"
+          }
+        }
+      },
+      "login": {
+        "method": "POST",
+        "path": "/auth/login",
+        "auth": "BASIC",
+        "response": {
+          "success": "boolean",
+          "data": {
+            "userId": "string",
+            "isNewUser": "boolean",
+            "token": "string"
+          }
+        }
+      },
+      "sendPasswordLink": {
+        "method": "POST",
+        "path": "/auth/email/password/link",
+        "auth": false,
+        "body": {
+          "email": { "type": "string", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "setPassword": {
+        "method": "POST",
+        "path": "/auth/email/password/set",
+        "auth": "EMAIL",
+        "body": {
+          "password": { "type": "string", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "generateToken": {
+        "method": "GET",
+        "path": "/auth/generator/token",
+        "auth": true,
+        "roles": ["SUPER_ADMIN", "ADMIN"],
+        "response": {
+          "success": "boolean",
+          "data": {
+            "token": "string"
+          }
+        }
+      }
+    },
+    "user": {
+      "getProfile": {
+        "method": "GET",
+        "path": "/user/profile",
+        "auth": true,
+        "response": {
+          "success": "boolean",
+          "data": {
+            "userId": "string",
+            "userName": "string",
+            "email": "string",
+            "mobileNumber": "string",
+            "roles": "string[]",
+            "orgId": "number",
+            "isActive": "boolean"
+          }
+        }
+      },
+      "getProfileWithPermission": {
+        "method": "GET",
+        "path": "/user/profileWithPermission",
+        "auth": true,
+        "response": {
+          "success": "boolean",
+          "data": {
+            "userId": "string",
+            "userName": "string",
+            "permissions": "Permission[]"
+          }
+        }
+      },
+      "getList": {
+        "method": "GET",
+        "path": "/user/",
+        "auth": true,
+        "query": {
+          "skip": { "type": "number", "required": false, "default": 0 },
+          "limit": { "type": "number", "required": false, "default": 25 },
+          "search": { "type": "string", "required": false },
+          "roleId": { "type": "number", "required": false }
+        },
+        "response": {
+          "success": "boolean",
+          "data": "User[]",
+          "total": "number"
+        }
+      },
+      "getUsersForLead": {
+        "method": "GET",
+        "path": "/user/lead",
+        "auth": true,
+        "response": {
+          "success": "boolean",
+          "data": "User[]"
+        }
+      },
+      "updateDetails": {
+        "method": "PUT",
+        "path": "/user/:userId/details",
+        "auth": true,
+        "roles": ["ADMIN", "SUPER_ADMIN"],
+        "params": {
+          "userId": { "type": "string", "format": "uuid" }
+        },
+        "body": {
+          "userName": { "type": "string", "required": false },
+          "email": { "type": "string", "required": false }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "updateStatus": {
+        "method": "PUT",
+        "path": "/user/:userId/:status",
+        "auth": true,
+        "roles": ["ADMIN"],
+        "params": {
+          "userId": { "type": "string", "format": "uuid" },
+          "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "assignPermissions": {
+        "method": "POST",
+        "path": "/user/:userId/permissions",
+        "auth": true,
+        "roles": ["ADMIN"],
+        "params": {
+          "userId": { "type": "string", "format": "uuid" }
+        },
+        "body": {
+          "permissionIds": { "type": "number[]", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "delete": {
+        "method": "DELETE",
+        "path": "/user/:userId",
+        "auth": true,
+        "roles": ["SUPER_ADMIN"],
+        "params": {
+          "userId": { "type": "string", "format": "uuid" }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "register": {
+        "method": "POST",
+        "path": "/register/user",
+        "auth": true,
+        "roles": ["ADMIN"],
+        "body": {
+          "mobileNumber": { "type": "string", "required": true, "description": "With country code" },
+          "userName": { "type": "string", "required": true },
+          "email": { "type": "string", "required": true },
+          "roles": { "type": "string[]", "required": true, "enum": "HospitalRole", "minItems": 1, "maxItems": 1 },
+          "specialization": { "type": "string[]", "required": false },
+          "languagesSpoken": { "type": "string[]", "required": false },
+          "experienceYears": { "type": "number", "required": false, "min": 1 },
+          "qualifications": { "type": "string[]", "required": false }
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "userId": "string",
+            "userName": "string"
+          }
+        }
+      },
+      "getDashboardStats": {
+        "method": "GET",
+        "path": "/user/dashboard/stats",
+        "auth": true,
+        "roles": "HospitalRole",
+        "response": {
+          "success": "boolean",
+          "data": {
+            "totalLeads": "number",
+            "totalPatients": "number",
+            "totalAppointments": "number"
+          }
+        }
+      }
+    },
+    "lead": {
+      "create": {
+        "method": "POST",
+        "path": "/lead/",
+        "auth": true,
+        "roles": "HospitalRole",
+        "body": {
+          "name": { "type": "string", "required": true },
+          "mobileNumber": { "type": "string", "required": true, "description": "With country code (91, 44, 1, 971)" },
+          "notes": { "type": "string", "required": true },
+          "email": { "type": "string", "required": false },
+          "source": { "type": "string", "required": false, "enum": "LeadSource", "default": "WALK_IN" },
+          "assignUserId": { "type": "string", "required": false, "format": "uuid" },
+          "referenceId": { "type": "string", "required": false },
+          "followUpDate": { "type": "string", "required": false, "format": "date-time" },
+          "gender": { "type": "string", "required": false, "enum": "Gender" },
+          "age": { "type": "number", "required": false },
+          "dob": { "type": "string", "required": false, "pattern": "DD/MM/YYYY" },
+          "language": { "type": "string", "required": false },
+          "aiSummary": { "type": "string", "required": false },
+          "instagramId": { "type": "string", "required": false },
+          "messengerId": { "type": "string", "required": false },
+          "requiredFollowup": { "type": "boolean", "required": false },
+          "partner": {
+            "type": "object",
+            "required": false,
+            "properties": {
+              "name": { "type": "string", "required": false },
+              "age": { "type": "number", "required": false },
+              "marriageSince": { "type": "string", "required": false }
+            }
+          }
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "leadId": "number",
+            "referenceId": "string",
+            "name": "string",
+            "mobileNumber": "string",
+            "status": "string"
+          }
+        }
+      },
+      "update": {
+        "method": "PUT",
+        "path": "/lead/:leadId",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "leadId": { "type": "number" }
+        },
+        "body": "Same as create",
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "getList": {
+        "method": "GET",
+        "path": "/lead/",
+        "auth": true,
+        "roles": "HospitalRole",
+        "query": {
+          "skip": { "type": "number", "required": false, "default": 0 },
+          "limit": { "type": "number", "required": false, "default": 25 },
+          "pageNumber": { "type": "number", "required": false, "default": 1 },
+          "orderBy": { "type": "string", "required": false, "enum": "SortingOrder", "default": "DESC" },
+          "sortBy": { "type": "string", "required": false, "default": "createdAt" },
+          "search": { "type": "string", "required": false },
+          "referenceId": { "type": "string", "required": false },
+          "alreadyCalled": { "type": "boolean", "required": false },
+          "requiredFollowup": { "type": "boolean", "required": false },
+          "status": { "type": "string", "required": false, "enum": "LeadStatus" },
+          "source": { "type": "string", "required": false, "enum": "LeadSource" }
+        },
+        "response": {
+          "success": "boolean",
+          "data": "Lead[]",
+          "total": "number"
+        }
+      },
+      "getDetails": {
+        "method": "GET",
+        "path": "/lead/:leadId",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "leadId": { "type": "number" }
+        },
+        "response": {
+          "success": "boolean",
+          "data": "Lead"
+        }
+      },
+      "getDashboard": {
+        "method": "GET",
+        "path": "/lead/dashboard",
+        "auth": true,
+        "roles": "HospitalRole",
+        "response": {
+          "success": "boolean",
+          "data": {
+            "totalLeads": "number",
+            "newLeads": "number",
+            "followUpLeads": "number",
+            "convertedLeads": "number",
+            "droppedLeads": "number"
+          }
+        }
+      },
+      "addActivity": {
+        "method": "POST",
+        "path": "/lead/:leadId/add-activity",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "leadId": { "type": "number" }
+        },
+        "body": {
+          "activityType": { "type": "string", "required": true, "enum": "ActivityType" },
+          "title": { "type": "string", "required": true },
+          "activityTime": { "type": "string", "required": false, "format": "date-time" },
+          "description": { "type": "string", "required": false },
+          "duration": { "type": "number", "required": false },
+          "result": { "type": "string", "required": false },
+          "nextAction": { "type": "string", "required": false },
+          "source": { "type": "string", "required": false },
+          "noteTags": { "type": "string[]", "required": false }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "addNote": {
+        "method": "POST",
+        "path": "/lead/add-nots",
+        "auth": true,
+        "roles": "HospitalRole",
+        "body": {
+          "leadId": { "type": "number", "required": true },
+          "note": { "type": "string", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "updateStatusSource": {
+        "method": "POST",
+        "path": "/lead/:leadId/update-status-source",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "leadId": { "type": "number" }
+        },
+        "body": {
+          "status": { "type": "string", "required": false, "enum": "LeadStatus" },
+          "source": { "type": "string", "required": false, "enum": "LeadSource" }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "convertToPatient": {
+        "method": "POST",
+        "path": "/lead/:leadId/convert-to-patient",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "leadId": { "type": "number" }
+        },
+        "body": {
+          "patientName": { "type": "string", "required": false },
+          "age": { "type": "number", "required": false },
+          "gender": { "type": "string", "required": false, "enum": "Gender" },
+          "maritalStatus": { "type": "string", "required": false, "enum": "MaritalStatus" }
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "patientId": "number",
+            "patientName": "string"
+          }
+        }
+      },
+      "deactivate": {
+        "method": "POST",
+        "path": "/lead/:leadId/deactivate",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "leadId": { "type": "number" }
+        },
+        "body": {
+          "reason": { "type": "string", "required": false }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "activate": {
+        "method": "POST",
+        "path": "/lead/:leadId/activate",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "leadId": { "type": "number" }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "sendEmail": {
+        "method": "POST",
+        "path": "/lead/:leadId/email",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "leadId": { "type": "number" }
+        },
+        "body": {
+          "subject": { "type": "string", "required": true },
+          "body": { "type": "string", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      }
+    },
+    "patient": {
+      "create": {
+        "method": "POST",
+        "path": "/patient/",
+        "auth": true,
+        "roles": ["ADMIN", "RECEPTIONIST"],
+        "body": {
+          "mobileNumber": { "type": "string", "required": true, "description": "With country code" },
+          "patientName": { "type": "string", "required": true },
+          "email": { "type": "string", "required": false },
+          "source": { "type": "string", "required": false, "enum": "LeadSource", "default": "WALK_IN" },
+          "age": { "type": "number", "required": false },
+          "dob": { "type": "string", "required": false, "pattern": "DD/MM/YYYY" },
+          "gender": { "type": "string", "required": false, "enum": "Gender" },
+          "maritalStatus": { "type": "string", "required": false, "enum": "MaritalStatus" },
+          "aiSummary": { "type": "string", "required": false },
+          "medicalHistory": { "type": "string[]", "required": false }
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "patientId": "number",
+            "patientName": "string",
+            "mobileNumber": "string"
+          }
+        }
+      },
+      "getList": {
+        "method": "GET",
+        "path": "/patient/",
+        "auth": true,
+        "roles": "HospitalRole",
+        "query": {
+          "skip": { "type": "number", "required": false, "default": 0 },
+          "limit": { "type": "number", "required": false, "default": 25 },
+          "search": { "type": "string", "required": false }
+        },
+        "response": {
+          "success": "boolean",
+          "data": "Patient[]",
+          "total": "number"
+        }
+      },
+      "getDetails": {
+        "method": "GET",
+        "path": "/patient/:patientId",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "patientId": { "type": "number" }
+        },
+        "response": {
+          "success": "boolean",
+          "data": "Patient"
+        }
+      },
+      "getInfo": {
+        "method": "GET",
+        "path": "/patient/:patientId/info",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "patientId": { "type": "number" }
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "patientId": "number",
+            "patientName": "string",
+            "mobileNumber": "string"
+          }
+        }
+      },
+      "getAppointments": {
+        "method": "GET",
+        "path": "/patient/:patientId/appointments",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "patientId": { "type": "number" }
+        },
+        "response": {
+          "success": "boolean",
+          "data": "Appointment[]"
+        }
+      },
+      "getMedicalHistory": {
+        "method": "GET",
+        "path": "/patient/:patientId/medical-history",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "patientId": { "type": "number" }
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "medicalHistory": "string[]",
+            "treatments": "array",
+            "reports": "array"
+          }
+        }
+      },
+      "assignDoctor": {
+        "method": "PUT",
+        "path": "/patient/:patientId/assign-doctor",
+        "auth": true,
+        "roles": ["ADMIN", "RECEPTIONIST"],
+        "params": {
+          "patientId": { "type": "number" }
+        },
+        "body": {
+          "doctorId": { "type": "number", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "addHistory": {
+        "method": "POST",
+        "path": "/patient/history",
+        "auth": true,
+        "roles": "HospitalRole",
+        "body": {
+          "patientId": { "type": "number", "required": true },
+          "history": { "type": "string", "required": true },
+          "medications": { "type": "string[]", "required": false },
+          "condition": { "type": "string", "required": false }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "getReports": {
+        "method": "GET",
+        "path": "/patient/:patientId/reports",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "patientId": { "type": "number" }
+        },
+        "response": {
+          "success": "boolean",
+          "data": "Report[]"
+        }
+      },
+      "getReportUploadUrl": {
+        "method": "POST",
+        "path": "/patient/:patientId/reports/upload-url",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "patientId": { "type": "number" }
+        },
+        "body": {
+          "fileName": { "type": "string", "required": true },
+          "fileType": { "type": "string", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "uploadUrl": "string",
+            "key": "string"
+          }
+        }
+      },
+      "confirmReportUpload": {
+        "method": "POST",
+        "path": "/patient/:patientId/reports/confirm",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "patientId": { "type": "number" }
+        },
+        "body": {
+          "key": { "type": "string", "required": true },
+          "fileName": { "type": "string", "required": true },
+          "description": { "type": "string", "required": false }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "sendEmail": {
+        "method": "POST",
+        "path": "/patient/:patientId/email",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "patientId": { "type": "number" }
+        },
+        "body": {
+          "subject": { "type": "string", "required": true },
+          "body": { "type": "string", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "sendReminder": {
+        "method": "POST",
+        "path": "/patient/:patientId/reminder",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "patientId": { "type": "number" }
+        },
+        "body": {
+          "reminderType": { "type": "string", "required": true },
+          "message": { "type": "string", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      }
+    },
+    "appointment": {
+      "create": {
+        "method": "POST",
+        "path": "/appointment/",
+        "auth": true,
+        "roles": "HospitalRole",
+        "body": {
+          "patientId": { "type": "number", "required": false, "min": 1 },
+          "doctorId": { "type": "number", "required": false, "min": 1 },
+          "leadId": { "type": "number", "required": false, "min": 1 },
+          "appointmentDate": { "type": "string", "required": true, "format": "date-time" },
+          "endDate": { "type": "string", "required": false, "format": "date-time" },
+          "appointmentType": { "type": "string", "required": true },
+          "duration": { "type": "number", "required": false, "default": 0 },
+          "description": { "type": "string", "required": false },
+          "timezone": { "type": "string", "required": false }
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "appointmentId": "number",
+            "appointmentDate": "string",
+            "appointmentType": "string",
+            "status": "string"
+          }
+        }
+      },
+      "reschedule": {
+        "method": "PUT",
+        "path": "/appointment/",
+        "auth": true,
+        "roles": "HospitalRole",
+        "body": "Same as create with appointmentId",
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "getList": {
+        "method": "GET",
+        "path": "/appointment/",
+        "auth": true,
+        "roles": "HospitalRole",
+        "query": {
+          "status": { "type": "string", "required": false, "enum": "AppointmentStatus" },
+          "patientId": { "type": "number", "required": false },
+          "doctorId": { "type": "number", "required": false },
+          "leadId": { "type": "number", "required": false },
+          "appointmentDate": { "type": "string", "required": false },
+          "referenceId": { "type": "string", "required": false },
+          "needAllTimeList": { "type": "boolean", "required": false, "default": false }
+        },
+        "response": {
+          "success": "boolean",
+          "data": "Appointment[]",
+          "total": "number"
+        }
+      },
+      "getAvailableSlots": {
+        "method": "GET",
+        "path": "/appointment/availableSlots",
+        "auth": true,
+        "roles": "HospitalRole",
+        "query": {
+          "doctorId": { "type": "number", "required": false },
+          "date": { "type": "string", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "data": "TimeSlot[]"
+        }
+      },
+      "getBookingByMonth": {
+        "method": "GET",
+        "path": "/appointment/getBookingByMonth",
+        "auth": true,
+        "roles": "HospitalRole",
+        "query": {
+          "month": { "type": "number", "required": true },
+          "year": { "type": "number", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "totalAppointments": "number",
+            "completed": "number",
+            "cancelled": "number",
+            "pending": "number"
+          }
+        }
+      },
+      "cancel": {
+        "method": "POST",
+        "path": "/appointment/:appointmentId/cancel",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "appointmentId": { "type": "number" }
+        },
+        "body": {
+          "cancelRegion": { "type": "string", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "delete": {
+        "method": "DELETE",
+        "path": "/appointment/:referenceId",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "referenceId": { "type": "string" }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      }
+    },
+    "doctor": {
+      "create": {
+        "method": "POST",
+        "path": "/doctor/",
+        "auth": true,
+        "roles": ["ADMIN", "RECEPTIONIST"],
+        "body": {
+          "mobileNumber": { "type": "string", "required": true, "description": "With country code" },
+          "email": { "type": "string", "required": true },
+          "name": { "type": "string", "required": true },
+          "specialization": { "type": "string[]", "required": true },
+          "languagesSpoken": { "type": "string[]", "required": true },
+          "experienceYears": { "type": "number", "required": true, "min": 1 },
+          "qualifications": { "type": "string[]", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "doctorId": "number",
+            "name": "string",
+            "specialization": "string[]"
+          }
+        }
+      },
+      "getList": {
+        "method": "GET",
+        "path": "/doctor/",
+        "auth": true,
+        "roles": "HospitalRole",
+        "query": {
+          "doctorId": { "type": "number", "required": false }
+        },
+        "response": {
+          "success": "boolean",
+          "data": "Doctor[]"
+        }
+      }
+    },
+    "task": {
+      "create": {
+        "method": "POST",
+        "path": "/task/",
+        "auth": true,
+        "roles": "HospitalRole",
+        "body": {
+          "assignToUserId": { "type": "string", "required": true, "format": "uuid" },
+          "title": { "type": "string", "required": false },
+          "description": { "type": "string", "required": true },
+          "category": { "type": "string", "required": true },
+          "dueDate": { "type": "string", "required": true, "format": "date-time" },
+          "priority": { "type": "number", "required": true },
+          "patientId": { "type": "number", "required": false, "min": 1 }
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "taskId": "number",
+            "title": "string",
+            "status": "string"
+          }
+        }
+      },
+      "getList": {
+        "method": "GET",
+        "path": "/task/",
+        "auth": true,
+        "roles": "HospitalRole",
+        "query": {
+          "status": { "type": "string", "required": false },
+          "patientId": { "type": "number", "required": false },
+          "doctorId": { "type": "number", "required": false }
+        },
+        "response": {
+          "success": "boolean",
+          "data": "Task[]"
+        }
+      },
+      "complete": {
+        "method": "POST",
+        "path": "/task/:taskId/completeTask",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "taskId": { "type": "number" }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "scheduleCall": {
+        "method": "POST",
+        "path": "/task/scheduleCall",
+        "auth": true,
+        "roles": "HospitalRole",
+        "body": {
+          "leadId": { "type": "number", "required": true },
+          "scheduledTime": { "type": "string", "required": true, "format": "date-time" },
+          "notes": { "type": "string", "required": false }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      }
+    },
+    "social": {
+      "sendWhatsappMessage": {
+        "method": "POST",
+        "path": "/social/whatsapp",
+        "auth": true,
+        "roles": "HospitalRole",
+        "body": {
+          "mobileNumber": { "type": "string", "required": true, "description": "With country code" },
+          "message": { "type": "string", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "sendSocialMessage": {
+        "method": "POST",
+        "path": "/social/message/:socialId",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "socialId": { "type": "string" }
+        },
+        "body": {
+          "message": { "type": "string", "required": true },
+          "mediaUrl": { "type": "string", "required": false },
+          "mediaType": { "type": "string", "required": false, "enum": "MediaType" }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "getWhatsappContact": {
+        "method": "GET",
+        "path": "/social/whatsapp/contract/:mobileNumber",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "mobileNumber": { "type": "string" }
+        },
+        "response": {
+          "success": "boolean",
+          "data": "Contact"
+        }
+      },
+      "getContactMessages": {
+        "method": "GET",
+        "path": "/social/whatsapp/contract/:contactId/message",
+        "auth": true,
+        "roles": "HospitalRole",
+        "params": {
+          "contactId": { "type": "string" }
+        },
+        "response": {
+          "success": "boolean",
+          "data": "Message[]"
+        }
+      },
+      "sendMediaToUser": {
+        "method": "POST",
+        "path": "/social/whatsapp/media/send-to-user",
+        "auth": true,
+        "roles": "HospitalRole",
+        "body": {
+          "mobileNumber": { "type": "string", "required": true },
+          "mediaFiles": {
+            "type": "array",
+            "required": true,
+            "items": {
+              "keyId": { "type": "string", "required": true },
+              "mediaType": { "type": "string", "required": true, "enum": "MediaType" },
+              "caption": { "type": "string", "required": false }
+            }
+          }
+        },
+        "response": {
+          "success": "boolean",
+          "message": "string"
+        }
+      },
+      "getMediaUploadUrl": {
+        "method": "POST",
+        "path": "/social/whatsapp/media/upload-url",
+        "auth": true,
+        "roles": "HospitalRole",
+        "body": {
+          "mediaType": { "type": "string", "required": true, "enum": "MediaType" },
+          "fileName": { "type": "string", "required": true },
+          "mobileNumber": { "type": "string", "required": true }
+        },
+        "response": {
+          "success": "boolean",
+          "data": {
+            "uploadUrl": "string",
+            "keyId": "string"
+          }
+        }
+      }
+    },
+    "health": {
+      "status": {
+        "method": "GET",
+        "path": "/health/status",
+        "auth": false,
+        "response": {
+          "message": "string"
+        }
+      }
+    },
+    "country": {
+      "getList": {
+        "method": "GET",
+        "path": "/country/",
+        "auth": false,
+        "response": {
+          "success": "boolean",
+          "data": "Country[]",
+          "total": "number"
+        }
+      }
+    }
+  },
+  "models": {
+    "User": {
+      "userId": "string (UUID)",
+      "userName": "string",
+      "email": "string",
+      "mobileNumber": "string",
+      "roles": "string[]",
+      "orgId": "number",
+      "isActive": "boolean",
+      "createdAt": "string (ISO date)",
+      "updatedAt": "string (ISO date)"
+    },
+    "Lead": {
+      "leadId": "number",
+      "name": "string",
+      "mobileNumber": "string",
+      "email": "string",
+      "status": "LeadStatus",
+      "source": "LeadSource",
+      "notes": "string",
+      "referenceId": "string",
+      "gender": "Gender",
+      "age": "number",
+      "dob": "string",
+      "language": "string",
+      "aiSummary": "string",
+      "followUpDate": "string (ISO date)",
+      "createdAt": "string (ISO date)",
+      "updatedAt": "string (ISO date)"
+    },
+    "Patient": {
+      "patientId": "number",
+      "patientName": "string",
+      "mobileNumber": "string",
+      "email": "string",
+      "age": "number",
+      "dob": "string",
+      "gender": "Gender",
+      "maritalStatus": "MaritalStatus",
+      "medicalHistory": "string[]",
+      "aiSummary": "string",
+      "createdAt": "string (ISO date)",
+      "updatedAt": "string (ISO date)"
+    },
+    "Appointment": {
+      "appointmentId": "number",
+      "patientId": "number",
+      "doctorId": "number",
+      "leadId": "number",
+      "appointmentDate": "string (ISO date)",
+      "endDate": "string (ISO date)",
+      "appointmentType": "string",
+      "duration": "number",
+      "description": "string",
+      "status": "AppointmentStatus",
+      "createdAt": "string (ISO date)",
+      "updatedAt": "string (ISO date)"
+    },
+    "Doctor": {
+      "doctorId": "number",
+      "name": "string",
+      "email": "string",
+      "mobileNumber": "string",
+      "specialization": "string[]",
+      "languagesSpoken": "string[]",
+      "experienceYears": "number",
+      "qualifications": "string[]",
+      "createdAt": "string (ISO date)",
+      "updatedAt": "string (ISO date)"
+    },
+    "Task": {
+      "taskId": "number",
+      "title": "string",
+      "description": "string",
+      "category": "string",
+      "dueDate": "string (ISO date)",
+      "priority": "number",
+      "status": "string",
+      "assignedTo": "User",
+      "patientId": "number",
+      "createdAt": "string (ISO date)",
+      "updatedAt": "string (ISO date)"
+    },
+    "Activity": {
+      "activityId": "number",
+      "activityType": "ActivityType",
+      "title": "string",
+      "description": "string",
+      "activityTime": "string (ISO date)",
+      "duration": "number",
+      "result": "string",
+      "nextAction": "string",
+      "leadId": "number",
+      "patientId": "number",
+      "createdAt": "string (ISO date)"
+    },
+    "Permission": {
+      "permissionId": "number",
+      "code": "string",
+      "name": "string",
+      "category": "string",
+      "description": "string",
+      "isActive": "boolean"
+    },
+    "TimeSlot": {
+      "startTime": "string (HH:mm)",
+      "endTime": "string (HH:mm)",
+      "available": "boolean"
+    },
+    "Contact": {
+      "contactId": "string",
+      "mobileNumber": "string",
+      "name": "string",
+      "lastMessage": "string",
+      "lastMessageTime": "string (ISO date)"
+    },
+    "Message": {
+      "messageId": "string",
+      "message": "string",
+      "direction": "MessageDirection",
+      "messageType": "MediaType",
+      "timestamp": "string (ISO date)"
+    },
+    "Country": {
+      "code": "string",
+      "name": "string",
+      "dialCode": "string"
+    }
+  }
+}

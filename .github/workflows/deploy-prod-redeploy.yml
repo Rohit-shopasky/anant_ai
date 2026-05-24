@@ -1,0 +1,44 @@
+name: Redeploy Prod (Manual)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+
+    steps:
+      - name: Restart Containers on EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST_PROD }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY_DEV }}
+          script: |
+            set -e
+
+            APP_DIR="/home/ec2-user/anantai_backend"
+            cd $APP_DIR
+
+            if [ ! -f current_version.txt ]; then
+              echo "current_version.txt not found — no prior deploy on this machine."
+              exit 1
+            fi
+
+            DEPLOY_ID=$(cat current_version.txt)
+            IMAGE=${{ secrets.DOCKER_USERNAME }}/anantai_backend:$DEPLOY_ID
+
+            if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+              echo "Image $IMAGE not found locally."
+              exit 1
+            fi
+
+            echo "Redeploying existing image: $IMAGE"
+
+            export DEPLOY_ID=$DEPLOY_ID
+            export DOCKER_USERNAME=${{ secrets.DOCKER_USERNAME }}
+            export IMAGE=$IMAGE
+
+            docker-compose down || true
+            docker-compose up -d

@@ -1,0 +1,71 @@
+<Card size="md">
+  <Col gap={3}>
+    <Text value={`Total Leads: ${count}`} size="sm" color="#FF7B00" />
+    <Title value="Lead List" size="sm" />
+    <Text value="Displaying all CRM leads" size="sm" color="secondary" />
+  </Col>
+
+  <Divider flush />
+
+  <Col gap={3}>
+    {data.map((item, index) => (
+      <Row key={index} gap={3}>
+        <Col>
+          <Text
+            value={item.name}
+            size="sm"
+            weight="semibold"
+            color="emphasis"
+            maxLines={1}
+          />
+
+          <Text
+            value={`Mobile: ${item.mobileNumber}`}
+            size="sm"
+            color="secondary"
+            maxLines={1}
+          />
+
+          <Text
+            value={`Language: ${item.language}`}
+            size="sm"
+            color="secondary"
+            maxLines={1}
+          />
+
+          <Text
+            value={`Gender: ${item.gender ?? "-"}`}
+            size="sm"
+            color="secondary"
+            maxLines={1}
+          />
+
+          <Text
+            value={`Sentiment: ${item.userSentimentSummary}`}
+            size="sm"
+            color="secondary"
+            maxLines={1}
+          />
+
+          <Text
+            value={item.aiSummary ?? ""}
+            size="xs"
+            color="secondary"
+            maxLines={2}
+          />
+        </Col>
+
+        <Spacer />
+
+        <Button
+          label="View"
+          variant="outline"
+          onClickAction={{
+            type: "select_lead",
+            payload: { selectedLead: item },
+          }}
+        />
+      </Row>
+    ))}
+  </Col>
+</Card>

@@ -1,0 +1,17 @@
+{
+  "name": "anantai-proxy",
+  "version": "1.0.0",
+  "description": "Meta webhook proxy — routes inbound WhatsApp/Instagram webhooks to tenant backends by phone_number_id, with Redis cache + signature verification.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "ioredis": "^5.8.1",
+    "mongodb": "^6.8.0"
+  }
+}

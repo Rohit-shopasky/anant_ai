@@ -1,0 +1,20 @@
+version: '3.8'
+services:
+  app:
+    build: .
+    container_name: anantai_app
+    image: anantai_app:latest
+    restart: always
+    ports:
+      - "80:3000"
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/usr/src/app/logs
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-south-1
+        awslogs-group: ${LOG_GROUP_NAME}
+        awslogs-stream: ${LOG_STREAM_NAME}-app
+        awslogs-create-group: "true"

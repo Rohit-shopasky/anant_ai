@@ -1,0 +1,28 @@
+
+services:
+  app:
+    build: .
+    container_name: anantai_app
+    image: anantai_app:latest
+    restart: always
+    ports:
+      - "80:3000"
+    env_file:
+      - .env
+
+    volumes:
+      - ./logs:/usr/src/app/logs   # <--- bind mount logs folder from project root
+
+    # CloudWatch Logs configuration
+    # Note: The auto-deploy.sh script creates a dynamic version with unique deployment IDs
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: "${AWS_REGION:-us-east-1}"
+        awslogs-group: "/aws/ec2/docker/${APP_NAME:-anantai_app}/${ENVIRONMENT:-production}"
+        awslogs-stream: "container-${HOSTNAME:-default}"
+        awslogs-create-group: "true"
+
+# Remove the named volume, it's not needed
+# volumes:
+#   logs_data:

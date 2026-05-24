@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: anantai_proxy
+    image: anantai_proxy:latest
+    restart: always
+    ports:
+      - "80:5000"
+    env_file:
+      - .env
+    environment:
+      - PROXY_PORT=${PROXY_PORT:-5000}

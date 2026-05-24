@@ -1,0 +1,444 @@
+[
+    {
+        "type": "function",
+        "title": "task",
+        "description": "Create a new task and assign it to a user in the organization.",
+        "function": {
+            "name": "createTask",
+            "description": "Create a task with a title, description, assignee, priority, category, and due date. The assignee is the user who must complete the task.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "description": "Short, action-oriented task title (required). Example: 'Call patient Rahul for follow-up'."
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "Longer description of what the task involves (required)."
+                    },
+                    "userId": {
+                        "type": "string",
+                        "description": "ObjectId of the user the task is assigned to. Provide either userId or userName."
+                    },
+                    "userName": {
+                        "type": "string",
+                        "description": "Full name or username of the assignee. Used when userId is not known. Provide either userId or userName."
+                    },
+                    "priority": {
+                        "type": "string",
+                        "description": "Urgency of the task. Canonical values: URGENT, HIGH, MEDIUM, LOW.",
+                        "enum": ["URGENT", "HIGH", "MEDIUM", "LOW"]
+                    },
+                    "category": {
+                        "type": "string",
+                        "description": "Category of the task. Canonical values listed; legacy values may exist in older rows.",
+                        "enum": ["CLINICAL", "ADMINISTRATIVE", "FOLLOW_UP", "LAB_TEST", "CONSULTATION", "BILLING", "TASK", "OTHER"]
+                    },
+                    "dueDate": {
+                        "type": "string",
+                        "description": "Date by which the task should be completed. Strongly recommended — tasks without a dueDate cannot receive automated reminders. ISO 8601 datetime.",
+                        "format": "date-time"
+                    },
+                    "patientId": {
+                        "type": "string",
+                        "description": "Optional patient this task is about (ObjectId). Provide either patientId or patientName."
+                    },
+                    "patientName": {
+                        "type": "string",
+                        "description": "Optional patient name (used to resolve patientId)."
+                    }
+                },
+                "required": ["title", "description", "priority", "dueDate", "category"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "Deprecated alias of createTask. Prefer createTask in new prompts.",
+        "function": {
+            "name": "addNewTask",
+            "description": "Deprecated alias of createTask kept for backward compatibility. Identical parameters and behavior.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "title": { "type": "string", "description": "Task title (required)." },
+                    "description": { "type": "string", "description": "Task description (required)." },
+                    "userId": { "type": "string", "description": "Assignee user ObjectId. Provide userId or userName." },
+                    "userName": { "type": "string", "description": "Assignee name. Used when userId is unknown." },
+                    "priority": {
+                        "type": "string",
+                        "description": "URGENT, HIGH, MEDIUM, or LOW.",
+                        "enum": ["URGENT", "HIGH", "MEDIUM", "LOW"]
+                    },
+                    "category": {
+                        "type": "string",
+                        "description": "Task category.",
+                        "enum": ["CLINICAL", "ADMINISTRATIVE", "FOLLOW_UP", "LAB_TEST", "CONSULTATION", "BILLING", "TASK", "OTHER"]
+                    },
+                    "dueDate": {
+                        "type": "string",
+                        "description": "ISO 8601 due date.",
+                        "format": "date-time"
+                    },
+                    "patientId": { "type": "string", "description": "Optional patient ObjectId." },
+                    "patientName": { "type": "string", "description": "Optional patient name." }
+                },
+                "required": ["title", "description", "priority", "dueDate", "category"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "Update editable fields of an existing task. Use this to reassign a task, change its priority, or shift its due date.",
+        "function": {
+            "name": "updateTask",
+            "description": "Partial update of an existing task. Reassignment is done by setting userId or userName.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "taskId": {
+                        "type": "string",
+                        "description": "ObjectId of the task to update. Provide taskId or taskNumber."
+                    },
+                    "taskNumber": {
+                        "type": "number",
+                        "description": "Human-friendly task number (e.g. 695 for TASK-000695). Provide taskId or taskNumber."
+                    },
+                    "title": { "type": "string", "description": "New title." },
+                    "description": { "type": "string", "description": "New description." },
+                    "userId": { "type": "string", "description": "New assignee user ObjectId." },
+                    "userName": { "type": "string", "description": "New assignee name. Used when userId is unknown." },
+                    "priority": {
+                        "type": "string",
+                        "description": "URGENT, HIGH, MEDIUM, LOW.",
+                        "enum": ["URGENT", "HIGH", "MEDIUM", "LOW"]
+                    },
+                    "category": {
+                        "type": "string",
+                        "description": "Task category.",
+                        "enum": ["CLINICAL", "ADMINISTRATIVE", "FOLLOW_UP", "LAB_TEST", "CONSULTATION", "BILLING", "TASK", "OTHER"]
+                    },
+                    "dueDate": {
+                        "type": "string",
+                        "description": "New ISO 8601 due date.",
+                        "format": "date-time"
+                    }
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "Soft-delete a task. The task is hidden from list views but kept in the database.",
+        "function": {
+            "name": "deleteTask",
+            "description": "Soft-delete a task by id or task number. Sets isDelete=true.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "taskId": { "type": "string", "description": "ObjectId of the task. Provide taskId or taskNumber." },
+                    "taskNumber": { "type": "number", "description": "Human task number. Provide taskId or taskNumber." }
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "Fetch a single task by id or task number.",
+        "function": {
+            "name": "getTask",
+            "description": "Return one task with its full fields (assignee, priority, status, dueDate, formConfig, etc.).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "taskId": { "type": "string", "description": "ObjectId of the task. Provide taskId or taskNumber." },
+                    "taskNumber": {
+                        "type": "number",
+                        "description": "Human task number. Accepts 695 for TASK-000695. Provide taskId or taskNumber."
+                    }
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "List tasks for the current organization with filters and pagination.",
+        "function": {
+            "name": "listTasks",
+            "description": "Search and list tasks. Supports filtering by assignee, status, priority, category, patient, free-text, and virtual scopes (today, pending, overdue, urgent).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "scope": {
+                        "type": "string",
+                        "description": "Virtual scope filter. 'today' = dueDate is today; 'overdue' = dueDate < now and not COMPLETED; 'urgent' = priority is URGENT or HIGH; 'pending' = status PENDING/NOT_STARTED/IN_PROGRESS.",
+                        "enum": ["today", "overdue", "urgent", "pending", "all"]
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Filter by task status.",
+                        "enum": ["PENDING", "NOT_STARTED", "IN_PROGRESS", "ON_HOLD", "COMPLETED", "CANCELLED"]
+                    },
+                    "priority": {
+                        "type": "string",
+                        "description": "Filter by priority.",
+                        "enum": ["URGENT", "HIGH", "MEDIUM", "LOW"]
+                    },
+                    "category": {
+                        "type": "string",
+                        "description": "Filter by category.",
+                        "enum": ["CLINICAL", "ADMINISTRATIVE", "FOLLOW_UP", "LAB_TEST", "CONSULTATION", "BILLING", "TASK", "OTHER"]
+                    },
+                    "userId": { "type": "string", "description": "Filter by assignee user ObjectId." },
+                    "userName": { "type": "string", "description": "Filter by assignee name (resolved to userId)." },
+                    "patientId": { "type": "string", "description": "Filter by patient ObjectId. Provide patientId or patientName." },
+                    "patientName": { "type": "string", "description": "Filter by patient full name (resolved to patientId). Use when patientId is unknown." },
+                    "dueDateFrom": {
+                        "type": "string",
+                        "description": "Filter to tasks with dueDate >= this ISO datetime (inclusive). Use for 'tomorrow', 'next Friday', a specific date like 2026-05-25, or arbitrary date ranges. The LLM should compute the date from the user's phrasing and the current date.",
+                        "format": "date-time"
+                    },
+                    "dueDateTo": {
+                        "type": "string",
+                        "description": "Filter to tasks with dueDate < this ISO datetime (exclusive). Pair with dueDateFrom for a range. For a single day, set dueDateTo to the next day at 00:00.",
+                        "format": "date-time"
+                    },
+                    "search": { "type": "string", "description": "Free-text search across title, description, and taskNumber." },
+                    "skip": { "type": "number", "minimum": 0 },
+                    "limit": { "type": "number", "minimum": 1, "maximum": 200 },
+                    "sortBy": {
+                        "type": "string",
+                        "enum": ["createdAt", "updatedAt", "dueDate", "priority", "status", "title", "completedDate", "taskNumber"]
+                    },
+                    "orderBy": {
+                        "type": "string",
+                        "enum": ["ASC", "DESC"]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "Deprecated alias of listTasks. Prefer listTasks in new prompts.",
+        "function": {
+            "name": "getTasks",
+            "description": "Deprecated alias of listTasks kept for backward compatibility. Accepts userId/userName/status only.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "userId": { "type": "string", "description": "Assignee user ObjectId." },
+                    "userName": { "type": "string", "description": "Assignee name." },
+                    "status": {
+                        "type": "string",
+                        "enum": ["PENDING", "NOT_STARTED", "IN_PROGRESS", "ON_HOLD", "COMPLETED", "CANCELLED"]
+                    }
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "Mark a task as completed. If the task has a reviewerDoctorId, a follow-up review task is automatically spawned.",
+        "function": {
+            "name": "markTaskCompleted",
+            "description": "Set a task's status to COMPLETED and record the completion in task history. Identify the task by taskId, taskNumber, or — for natural-language commands — by title plus patientName/userName.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "taskId": { "type": "string", "description": "ObjectId of the task. Provide taskId, taskNumber, or title+patient/user context." },
+                    "taskNumber": { "type": "number", "description": "Human task number. Provide taskId, taskNumber, or title+patient/user context." },
+                    "title": { "type": "string", "description": "Task title (or substring) used together with patientName/userName to locate the task when no id is known. Returns a disambiguation error if multiple tasks match — in that case ask the user which taskNumber to complete." },
+                    "patientName": { "type": "string", "description": "Patient name to narrow the title search. Resolved to patientId internally." },
+                    "patientId": { "type": "string", "description": "Patient ObjectId to narrow the title search." },
+                    "userName": { "type": "string", "description": "Assignee name to narrow the title search. Resolved to userId internally." },
+                    "userId": { "type": "string", "description": "Assignee ObjectId to narrow the title search." }
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "Change a task's status to any of the supported values. For COMPLETED, prefer markTaskCompleted since it also spawns review tasks.",
+        "function": {
+            "name": "updateTaskStatus",
+            "description": "Update task status. Records a STATUS_CHANGED history row. Identify the task by taskId, taskNumber, or — for natural-language commands — by title plus patientName/userName.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "taskId": { "type": "string", "description": "ObjectId of the task. Provide taskId, taskNumber, or title+patient/user context." },
+                    "taskNumber": { "type": "number", "description": "Human task number. Provide taskId, taskNumber, or title+patient/user context." },
+                    "title": { "type": "string", "description": "Task title (or substring) used together with patientName/userName to locate the task when no id is known. Returns a disambiguation error if multiple tasks match." },
+                    "patientName": { "type": "string", "description": "Patient name to narrow the title search. Resolved to patientId internally." },
+                    "patientId": { "type": "string", "description": "Patient ObjectId to narrow the title search." },
+                    "userName": { "type": "string", "description": "Assignee name to narrow the title search. Resolved to userId internally." },
+                    "userId": { "type": "string", "description": "Assignee ObjectId to narrow the title search." },
+                    "status": {
+                        "type": "string",
+                        "description": "New status.",
+                        "enum": ["PENDING", "NOT_STARTED", "IN_PROGRESS", "ON_HOLD", "COMPLETED", "CANCELLED"]
+                    }
+                },
+                "required": ["status"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "List tasks due today for an assignee (or for the whole organization).",
+        "function": {
+            "name": "getTodaysTasks",
+            "description": "Convenience scope: tasks whose dueDate falls in the current day, scoped to the organization.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "userId": { "type": "string", "description": "Filter to one assignee (ObjectId)." },
+                    "userName": { "type": "string", "description": "Filter to one assignee by name." },
+                    "limit": { "type": "number", "minimum": 1, "maximum": 200 }
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "List tasks that are still open (not completed or cancelled).",
+        "function": {
+            "name": "getPendingTasks",
+            "description": "Convenience scope: status in PENDING / NOT_STARTED / IN_PROGRESS, sorted by dueDate ascending.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "userId": { "type": "string", "description": "Filter to one assignee (ObjectId)." },
+                    "userName": { "type": "string", "description": "Filter to one assignee by name." },
+                    "limit": { "type": "number", "minimum": 1, "maximum": 200 }
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "List tasks whose dueDate has passed and which are not yet completed.",
+        "function": {
+            "name": "getOverdueTasks",
+            "description": "Convenience scope: dueDate < now AND status not in (COMPLETED, CANCELLED). Sorted by oldest dueDate first.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "userId": { "type": "string", "description": "Filter to one assignee (ObjectId)." },
+                    "userName": { "type": "string", "description": "Filter to one assignee by name." },
+                    "limit": { "type": "number", "minimum": 1, "maximum": 200 }
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "Get the audit/history timeline of a single task.",
+        "function": {
+            "name": "getTaskHistory",
+            "description": "Return per-action history rows for a task (CREATED, STATUS_CHANGED, ASSIGNEE_CHANGED, etc.) with the actor's name resolved.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "taskId": { "type": "string", "description": "ObjectId of the task. Provide taskId or taskNumber." },
+                    "taskNumber": { "type": "number", "description": "Human task number. Provide taskId or taskNumber." },
+                    "skip": { "type": "number", "minimum": 0 },
+                    "limit": { "type": "number", "minimum": 1, "maximum": 100 }
+                }
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "Add a subtask (a small checklist item) to an existing task.",
+        "function": {
+            "name": "addTaskSubtask",
+            "description": "Append one subtask to a task's subtasks[] array.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "taskId": { "type": "string", "description": "ObjectId of the parent task. Provide taskId or taskNumber." },
+                    "taskNumber": { "type": "number", "description": "Human task number. Provide taskId or taskNumber." },
+                    "title": { "type": "string", "description": "Subtask title (required)." }
+                },
+                "required": ["title"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "Update an existing subtask on a task — most commonly used to mark a subtask as completed.",
+        "function": {
+            "name": "updateTaskSubtask",
+            "description": "Modify one subtask inside a task's subtasks[] array. Typical use: set completed=true to tick off a checklist item. Can also rename (title) or change status. Identify the parent task via taskId or taskNumber and the subtask via subtaskId.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "taskId": { "type": "string", "description": "ObjectId of the parent task. Provide taskId or taskNumber." },
+                    "taskNumber": { "type": "number", "description": "Human task number. Provide taskId or taskNumber." },
+                    "subtaskId": {
+                        "type": "string",
+                        "description": "ObjectId of the subtask to update (required). Available as `subtaskId` on each row of the parent task's subtasks[] array — fetch the parent task first via getTask if you only know the subtask title."
+                    },
+                    "completed": {
+                        "type": "boolean",
+                        "description": "Set true to mark the subtask done, false to reopen it. When set to true, completedAt is automatically stamped server-side."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "New title for the subtask (optional rename)."
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "New status for the subtask. Mirrors the task lifecycle enum.",
+                        "enum": ["PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"]
+                    }
+                },
+                "required": ["subtaskId"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "title": "task",
+        "description": "Aggregate counts and a top-N preview of an assignee's or the organization's tasks. Useful for daily digests and staff productivity summaries.",
+        "function": {
+            "name": "summarizeTasks",
+            "description": "Returns structured aggregates (byStatus, byPriority, byCategory, overdueCount, todayCount) and a small preview list. The LLM consuming this should write the prose summary.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "scope": {
+                        "type": "string",
+                        "description": "Which slice to summarize. 'all' = all non-deleted tasks; 'pending' = open tasks; 'overdue' = overdue only; 'today' = due today.",
+                        "enum": ["all", "pending", "overdue", "today"]
+                    },
+                    "userId": { "type": "string", "description": "Restrict to one assignee (ObjectId)." },
+                    "userName": { "type": "string", "description": "Restrict to one assignee by name." },
+                    "patientId": { "type": "string", "description": "Restrict to tasks linked to one patient." },
+                    "topN": {
+                        "type": "number",
+                        "description": "How many preview tasks to include in topOverdue / topToday. Default 5, max 20.",
+                        "minimum": 1,
+                        "maximum": 20
+                    }
+                }
+            }
+        }
+    }
+]

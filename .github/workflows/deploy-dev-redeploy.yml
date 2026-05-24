@@ -1,0 +1,40 @@
+name: Redeploy Dev (Manual)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+
+    steps:
+      - name: Deploy on EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST_DEV }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY_DEV }}
+          script: |
+            set -e
+
+            APP_DIR="/home/ec2-user/anantai_backend"
+            IMAGE=${{ secrets.DOCKER_USERNAME }}/anantai_backend:dev
+
+            mkdir -p $APP_DIR/logs
+            cd $APP_DIR
+
+            if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+              echo "Image $IMAGE not found locally — no prior deploy on this machine."
+              exit 1
+            fi
+
+            echo "Redeploying existing image: $IMAGE"
+
+            export IMAGE=$IMAGE
+            export DOCKER_USERNAME=${{ secrets.DOCKER_USERNAME }}
+
+            docker-compose -f docker-compose.dev.yml down || true
+            docker-compose -f docker-compose.dev.yml up -d
+            # Clean unused images only (safe)
+            docker image prune -af

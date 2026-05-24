@@ -1,0 +1,52 @@
+name: Deploy Lambda (Prod)
+
+on:
+  push:
+    branches:
+      - production
+    paths:
+      - "lambda-service/**"
+      - "common/**"
+
+jobs:
+  deploy:
+    name: Deploy Lambda to AWS (Prod)
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+    defaults:
+      run:
+        working-directory: lambda-service
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build common package
+        working-directory: common
+        run: npm install && npm run build
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Install Serverless Framework
+        run: npm install -g serverless@3
+
+      - name: Create .env file from secret
+        run: echo "${{ secrets.LAMBDA_ENV_PROD }}" > .env
+
+      - name: Package (build + bundle)
+        run: serverless package --stage prod
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+      - name: Deploy to AWS
+        run: serverless deploy --stage prod --verbose --package .serverless
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
